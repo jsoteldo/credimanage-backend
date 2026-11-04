@@ -23,6 +23,7 @@ export class ClientsService {
   // Helper to map Frontend PaymentPeriod to DB PaymentPeriod
   private mapPeriodToDb(period?: string): PaymentPeriod {
     if (period === 'Día Fijo') return 'DiaFijo';
+    if (period === 'Cada 20 días' || period === 'Cada20Dias') return 'Cada20Dias' as PaymentPeriod;
     if (period === 'Semanal') return 'Semanal';
     if (period === 'Quincenal') return 'Quincenal';
     return 'Mensual';
@@ -329,7 +330,12 @@ export class ClientsService {
       payments,
       loans: loans.map((loan) => ({
         ...loan,
-        frequency: loan.frequency === 'DiaFijo' ? 'Día Fijo' : loan.frequency,
+        frequency:
+          loan.frequency === 'DiaFijo'
+            ? 'Día Fijo'
+            : loan.frequency === 'Cada20Dias'
+              ? 'Cada 20 días'
+              : loan.frequency,
       })),
     };
   }

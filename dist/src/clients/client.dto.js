@@ -7,6 +7,8 @@ const common_1 = require("@nestjs/common");
 function mapPeriodFromDb(period) {
     if (period === 'DiaFijo')
         return 'Día Fijo';
+    if (period === 'Cada20Dias')
+        return 'Cada 20 días';
     return period || 'Mensual';
 }
 const zero = new client_1.Prisma.Decimal(0);

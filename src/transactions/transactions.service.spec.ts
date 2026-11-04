@@ -144,7 +144,7 @@ describe('TransactionsService - Créditos con Intereses', () => {
           interestRate: 10,
           installmentsCount: 5,
           frequency: 'Mensual',
-          firstDueDate: '2026-09-18',
+          firstDueDate: '2026-11-01',
         },
         mockUser,
       );
@@ -186,7 +186,7 @@ describe('TransactionsService - Créditos con Intereses', () => {
           interestRate: 10,
           installmentsCount: 3,
           frequency: 'Mensual',
-          firstDueDate: '2026-09-18',
+          firstDueDate: '2026-11-01',
         },
         mockUser,
       );
@@ -197,6 +197,42 @@ describe('TransactionsService - Créditos con Intereses', () => {
       expect(insts[2].amount).toBe(366.68); // Última cuota ajustada para sumar 1100
       const sum = insts.reduce((s: number, i: any) => s + i.amount, 0);
       expect(sum).toBe(1100);
+    });
+
+    it('debe calcular cronograma correctamente con frecuencia Cada 20 días (+20 días calendario entre cuotas)', async () => {
+      const mockClient = {
+        id: 'cli-1',
+        name: 'Juan Perez',
+        status: 'Activo',
+        creditLimit: 5000,
+        currentBalance: 0,
+      };
+      mockPrisma.client.findUnique.mockResolvedValue(mockClient);
+      mockPrisma.loan.create.mockImplementation(({ data }) => ({
+        id: 'loan-20dias',
+        ...data,
+        installments: data.installments.create,
+      }));
+
+      const result = await service.createLoanCredit(
+        'cli-1',
+        {
+          capital: 1000,
+          interestRate: 10,
+          installmentsCount: 5,
+          frequency: 'Cada 20 días',
+          firstDueDate: '2026-11-01',
+        },
+        mockUser,
+      );
+
+      expect(result.loan.frequency).toBe('Cada20Dias');
+      expect(result.loan.installments).toHaveLength(5);
+      expect(result.loan.installments[0].dueDate).toBe('2026-11-01');
+      expect(result.loan.installments[1].dueDate).toBe('2026-11-21');
+      expect(result.loan.installments[2].dueDate).toBe('2026-12-11');
+      expect(result.loan.installments[3].dueDate).toBe('2026-12-31');
+      expect(result.loan.installments[4].dueDate).toBe('2027-01-20');
     });
   });
 
@@ -224,7 +260,7 @@ describe('TransactionsService - Créditos con Intereses', () => {
           interestRate: 0,
           installmentsCount: 1,
           frequency: 'Mensual',
-          firstDueDate: '2026-09-18',
+          firstDueDate: '2026-11-01',
         },
         mockUser,
       );
@@ -250,7 +286,7 @@ describe('TransactionsService - Créditos con Intereses', () => {
           interestRate: 0,
           installmentsCount: 1,
           frequency: 'Mensual',
-          firstDueDate: '2026-09-18',
+          firstDueDate: '2026-11-01',
         },
         mockUser,
       );
@@ -360,4 +396,286 @@ describe('TransactionsService - Créditos con Intereses', () => {
       ).rejects.toThrow(BadRequestException);
     });
   });
+
+  describe('Validación de Primera Fecha de Vencimiento Retroactiva (Límite 15 días calendario)', () => {
+    const mockClient = {
+      id: 'cli-retro',
+      name: 'Cliente Retroactivo',
+      status: 'Activo',
+      creditLimit: 5000,
+      currentBalance: 0,
+    };
+
+    beforeEach(() => {
+      mockPrisma.client.findUnique.mockResolvedValue(mockClient);
+      mockPrisma.loan.create.mockImplementation(({ data }) => ({
+        id: 'loan-retro-1',
+        ...data,
+        installments: data.installments.create,
+      }));
+    });
+
+    const getOffsetDateStr = (daysOffset: number): string => {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+
+    it('A: permite fecha de hoy como primera fecha de vencimiento', async () => {
+      const today = getOffsetDateStr(0);
+      const result = await service.createLoanCredit(
+        'cli-retro',
+        {
+          capital: 1000,
+          interestRate: 10,
+          installmentsCount: 3,
+          frequency: 'Mensual',
+          firstDueDate: today,
+        },
+        mockUser,
+      );
+
+      expect(result.loan).toBeDefined();
+      expect(result.loan.firstDueDate).toBe(today);
+    });
+
+    it('B: permite fecha de ayer (hoy - 1 día) dentro de los 15 días permitidos', async () => {
+      const yesterday = getOffsetDateStr(-1);
+      const result = await service.createLoanCredit(
+        'cli-retro',
+        {
+          capital: 1000,
+          interestRate: 10,
+          installmentsCount: 3,
+          frequency: 'Mensual',
+          firstDueDate: yesterday,
+        },
+        mockUser,
+      );
+
+      expect(result.loan).toBeDefined();
+      expect(result.loan.firstDueDate).toBe(yesterday);
+    });
+
+    it('C: permite fecha exactamente en el límite de 15 días calendario atrás (hoy - 15 días)', async () => {
+      const exactLimitDate = getOffsetDateStr(-15);
+      const result = await service.createLoanCredit(
+        'cli-retro',
+        {
+          capital: 1000,
+          interestRate: 10,
+          installmentsCount: 3,
+          frequency: 'Mensual',
+          firstDueDate: exactLimitDate,
+        },
+        mockUser,
+      );
+
+      expect(result.loan).toBeDefined();
+      expect(result.loan.firstDueDate).toBe(exactLimitDate);
+    });
+
+    it('D: rechaza fecha anterior a 15 días (hoy - 16 días) con BadRequestException y mensaje controlado', async () => {
+      const beyondLimitDate = getOffsetDateStr(-16);
+      await expect(
+        service.createLoanCredit(
+          'cli-retro',
+          {
+            capital: 1000,
+            interestRate: 10,
+            installmentsCount: 3,
+            frequency: 'Mensual',
+            firstDueDate: beyondLimitDate,
+          },
+          mockUser,
+        ),
+      ).rejects.toThrow(
+        new BadRequestException(
+          'La primera fecha de vencimiento excede el máximo permitido de 15 días hacia atrás.',
+        ),
+      );
+    });
+
+    it('E: permite fechas futuras sin restricciones retroactivas', async () => {
+      const futureDate = getOffsetDateStr(30);
+      const result = await service.createLoanCredit(
+        'cli-retro',
+        {
+          capital: 1000,
+          interestRate: 10,
+          installmentsCount: 3,
+          frequency: 'Mensual',
+          firstDueDate: futureDate,
+        },
+        mockUser,
+      );
+
+      expect(result.loan).toBeDefined();
+      expect(result.loan.firstDueDate).toBe(futureDate);
+    });
+  });
+
+  describe('Cronograma y Estados de Cuotas Retroactivas', () => {
+    const mockClient = {
+      id: 'cli-cron',
+      name: 'Cliente Cronograma',
+      status: 'Activo',
+      creditLimit: 5000,
+      currentBalance: 0,
+    };
+
+    beforeEach(() => {
+      mockPrisma.client.findUnique.mockResolvedValue(mockClient);
+      mockPrisma.loan.create.mockImplementation(({ data }) => ({
+        id: 'loan-cron-1',
+        ...data,
+        installments: data.installments.create,
+      }));
+    });
+
+    const getOffsetDateStr = (daysOffset: number): string => {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+
+    it('F: primera fecha pasada + Cada 20 días genera cronograma correcto y cuotas vencidas/pendientes', async () => {
+      // 10 días atrás con 3 cuotas cada 20 días:
+      // Cuota 1: hoy - 10 días (anterior a hoy -> Vencida)
+      // Cuota 2: hoy - 10 + 20 = hoy + 10 días (futura -> Pendiente)
+      // Cuota 3: hoy + 30 días (futura -> Pendiente)
+      const pastDate = getOffsetDateStr(-10);
+      const result = await service.createLoanCredit(
+        'cli-cron',
+        {
+          capital: 900,
+          interestRate: 10,
+          installmentsCount: 3,
+          frequency: 'Cada 20 días',
+          firstDueDate: pastDate,
+        },
+        mockUser,
+      );
+
+      const insts = result.loan.installments;
+      expect(insts).toHaveLength(3);
+      expect(insts[0].dueDate).toBe(pastDate);
+      expect(insts[0].status).toBe('Vencida');
+      expect(insts[0].paidAmount || 0).toBe(0);
+
+      expect(insts[1].status).toBe('Pendiente');
+      expect(insts[1].paidAmount || 0).toBe(0);
+
+      expect(insts[2].status).toBe('Pendiente');
+      expect(insts[2].paidAmount || 0).toBe(0);
+    });
+
+    it('G: primera fecha pasada + Semanal marca múltiples cuotas pasadas como Vencida', async () => {
+      // 14 días atrás con frecuencia Semanal (7 días) y 4 cuotas:
+      // Cuota 1: hoy - 14 días -> Vencida
+      // Cuota 2: hoy - 7 días -> Vencida
+      // Cuota 3: hoy -> Pendiente (no anterior a hoy)
+      // Cuota 4: hoy + 7 días -> Pendiente
+      const past14 = getOffsetDateStr(-14);
+      const result = await service.createLoanCredit(
+        'cli-cron',
+        {
+          capital: 1200,
+          interestRate: 10,
+          installmentsCount: 4,
+          frequency: 'Semanal',
+          firstDueDate: past14,
+        },
+        mockUser,
+      );
+
+      const insts = result.loan.installments;
+      expect(insts).toHaveLength(4);
+      expect(insts[0].dueDate).toBe(past14);
+      expect(insts[0].status).toBe('Vencida');
+      expect(insts[1].status).toBe('Vencida');
+      expect(insts[2].status).toBe('Pendiente');
+      expect(insts[3].status).toBe('Pendiente');
+
+      // Todas deben tener paidAmount: 0 (sin pagos automáticos)
+      insts.forEach((inst: any) => {
+        expect(inst.paidAmount || 0).toBe(0);
+      });
+    });
+
+    it('H: primera fecha pasada + Quincenal mantiene lógica y estados correctos', async () => {
+      const past10 = getOffsetDateStr(-10);
+      const result = await service.createLoanCredit(
+        'cli-cron',
+        {
+          capital: 1000,
+          interestRate: 10,
+          installmentsCount: 3,
+          frequency: 'Quincenal',
+          firstDueDate: past10,
+        },
+        mockUser,
+      );
+
+      const insts = result.loan.installments;
+      expect(insts).toHaveLength(3);
+      expect(insts[0].status).toBe('Vencida');
+      expect(insts[1].status).toBe('Pendiente');
+      expect(insts[2].status).toBe('Pendiente');
+    });
+
+    it('I: primera fecha pasada + Mensual mantiene lógica y estados correctos', async () => {
+      const past10 = getOffsetDateStr(-10);
+      const result = await service.createLoanCredit(
+        'cli-cron',
+        {
+          capital: 1000,
+          interestRate: 10,
+          installmentsCount: 3,
+          frequency: 'Mensual',
+          firstDueDate: past10,
+        },
+        mockUser,
+      );
+
+      const insts = result.loan.installments;
+      expect(insts).toHaveLength(3);
+      expect(insts[0].status).toBe('Vencida');
+      expect(insts[1].status).toBe('Pendiente');
+      expect(insts[2].status).toBe('Pendiente');
+    });
+
+    it('J, K, L, M: no altera capital ni intereses, no genera mora automática ni crea pagos ficticios', async () => {
+      const past12 = getOffsetDateStr(-12);
+      const result = await service.createLoanCredit(
+        'cli-cron',
+        {
+          capital: 1500,
+          interestRate: 12,
+          installmentsCount: 3,
+          frequency: 'Cada 20 días',
+          firstDueDate: past12,
+        },
+        mockUser,
+      );
+
+      // Financials intact
+      expect(result.loan.capital).toBe(1500);
+      expect(result.loan.interestRate).toBe(12);
+      expect(result.loan.interestAmount).toBe(180); // 1500 * 12% = 180
+      expect(result.loan.totalAmount).toBe(1680); // 1500 + 180 = 1680
+      expect(result.loan.paidAmount).toBe(0);
+      expect(result.loan.pendingAmount).toBe(1680);
+
+      // No payment creation mock was invoked
+      expect(mockPrisma.payment.create).not.toHaveBeenCalled();
+    });
+  });
 });
+

@@ -142,7 +142,10 @@ export class InventoryService {
                 type: lastMov.type,
                 quantity: Number(lastMov.quantity),
                 createdAt: lastMov.createdAt,
+                reason: lastMov.reason,
                 notes: lastMov.notes,
+                referenceType: lastMov.referenceType,
+                referenceId: lastMov.referenceId,
               }
             : null,
           updatedAt: stockRecord?.updatedAt || product.updatedAt,
@@ -670,6 +673,7 @@ export class InventoryService {
       }
 
       // Record movement
+      const referenceId = `ENT-${Date.now().toString().slice(-6)}`;
       const movement = await tx.inventoryMovement.create({
         data: {
           locationId: dto.locationId,
@@ -679,13 +683,14 @@ export class InventoryService {
           previousStock,
           newStock,
           referenceType: 'MANUAL_ENTRY',
+          referenceId,
           notes: dto.notes?.trim() || null,
           reason: 'Entrada de inventario',
           createdBy: userName,
         },
       });
 
-      return { stock, movement, previousStock, newStock };
+      return { stock, movement, previousStock, newStock, referenceId };
     });
 
     // Audit log
@@ -796,6 +801,7 @@ export class InventoryService {
         });
       }
 
+      const referenceId = `ADJ-${Date.now().toString().slice(-6)}`;
       const movement = await tx.inventoryMovement.create({
         data: {
           locationId: dto.locationId,
@@ -805,13 +811,14 @@ export class InventoryService {
           previousStock,
           newStock,
           referenceType: 'MANUAL_ADJUSTMENT',
+          referenceId,
           reason: dto.reason.trim(),
           notes: dto.notes?.trim() || null,
           createdBy: userName,
         },
       });
 
-      return { stock, movement, previousStock, newStock };
+      return { stock, movement, previousStock, newStock, referenceId };
     });
 
     await this.auditService.logAudit(
@@ -837,6 +844,7 @@ export class InventoryService {
         Number(result.stock.minimumStock),
       ),
       movementId: result.movement.id,
+      referenceId: result.referenceId,
     };
   }
 

@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { toClientDto, ClientResponseDto } from './client.dto';
+import { toClientDto, ClientResponseDto, mapPeriodFromDb } from './client.dto';
 import { InternalServerErrorException } from '@nestjs/common';
 
 describe('FASE 2B.1.1 — Pruebas de Contrato HTTP Client DTO', () => {
@@ -349,5 +349,13 @@ describe('FASE 2B.1.1 — Pruebas de Contrato HTTP Client DTO', () => {
     expect(() => toClientDto(nullBank)).toThrow(
       /BALANCE_LEDGER_INTEGRITY_ERROR/,
     );
+  });
+
+  it('mapPeriodFromDb: mapea DiaFijo a "Día Fijo" y Cada20Dias a "Cada 20 días"', () => {
+    expect(mapPeriodFromDb('DiaFijo')).toBe('Día Fijo');
+    expect(mapPeriodFromDb('Cada20Dias')).toBe('Cada 20 días');
+    expect(mapPeriodFromDb('Semanal')).toBe('Semanal');
+    expect(mapPeriodFromDb('Quincenal')).toBe('Quincenal');
+    expect(mapPeriodFromDb('Mensual')).toBe('Mensual');
   });
 });

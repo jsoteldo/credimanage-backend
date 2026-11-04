@@ -22,6 +22,7 @@ enum PaymentPeriod {
   Quincenal
   Mensual
   DiaFijo
+  Cada20Dias
 }
 
 enum OperationStatus {

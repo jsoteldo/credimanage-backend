@@ -77,7 +77,8 @@ export declare class TransactionsController {
         client: import("../clients/client.dto").ClientResponseDto | null;
         message: string;
     }>;
-    getClientLoans(id: string): Promise<({
+    getClientLoans(id: string): Promise<{
+        frequency: string;
         installments: {
             id: string;
             createdAt: Date;
@@ -92,7 +93,6 @@ export declare class TransactionsController {
             interest: number;
             paidDate: Date | null;
         }[];
-    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -113,13 +113,13 @@ export declare class TransactionsController {
         totalAmount: number;
         installmentsCount: number;
         installmentAmount: number;
-        frequency: import("@prisma/client").$Enums.PaymentPeriod;
         firstDueDate: string;
         paidAmount: number;
         pendingAmount: number;
         paidInstallmentsCount: number;
-    })[]>;
+    }[]>;
     getAllLoans(): Promise<{
+        frequency: string;
         clientName: string;
         clientNumber: string;
         client: {
@@ -161,13 +161,13 @@ export declare class TransactionsController {
         totalAmount: number;
         installmentsCount: number;
         installmentAmount: number;
-        frequency: import("@prisma/client").$Enums.PaymentPeriod;
         firstDueDate: string;
         paidAmount: number;
         pendingAmount: number;
         paidInstallmentsCount: number;
     }[]>;
     getLoanById(id: string): Promise<{
+        frequency: string;
         installments: {
             id: string;
             createdAt: Date;
@@ -182,7 +182,6 @@ export declare class TransactionsController {
             interest: number;
             paidDate: Date | null;
         }[];
-    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -203,7 +202,6 @@ export declare class TransactionsController {
         totalAmount: number;
         installmentsCount: number;
         installmentAmount: number;
-        frequency: import("@prisma/client").$Enums.PaymentPeriod;
         firstDueDate: string;
         paidAmount: number;
         pendingAmount: number;

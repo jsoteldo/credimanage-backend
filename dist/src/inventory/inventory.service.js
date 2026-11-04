@@ -114,7 +114,10 @@ let InventoryService = class InventoryService {
                             type: lastMov.type,
                             quantity: Number(lastMov.quantity),
                             createdAt: lastMov.createdAt,
+                            reason: lastMov.reason,
                             notes: lastMov.notes,
+                            referenceType: lastMov.referenceType,
+                            referenceId: lastMov.referenceId,
                         }
                         : null,
                     updatedAt: stockRecord?.updatedAt || product.updatedAt,
@@ -548,6 +551,7 @@ let InventoryService = class InventoryService {
                     },
                 });
             }
+            const referenceId = `ENT-${Date.now().toString().slice(-6)}`;
             const movement = await tx.inventoryMovement.create({
                 data: {
                     locationId: dto.locationId,
@@ -557,12 +561,13 @@ let InventoryService = class InventoryService {
                     previousStock,
                     newStock,
                     referenceType: 'MANUAL_ENTRY',
+                    referenceId,
                     notes: dto.notes?.trim() || null,
                     reason: 'Entrada de inventario',
                     createdBy: userName,
                 },
             });
-            return { stock, movement, previousStock, newStock };
+            return { stock, movement, previousStock, newStock, referenceId };
         });
         await this.auditService.logAudit(user.id, userName, user.role || 'Administrador', 'INVENTORY_ENTRY', `Entrada de ${dto.quantity} unidades para "${product.name}" en "${location.name}". Stock: ${result.previousStock} -> ${result.newStock}`, result.movement.id);
         return {
@@ -638,6 +643,7 @@ let InventoryService = class InventoryService {
                     },
                 });
             }
+            const referenceId = `ADJ-${Date.now().toString().slice(-6)}`;
             const movement = await tx.inventoryMovement.create({
                 data: {
                     locationId: dto.locationId,
@@ -647,12 +653,13 @@ let InventoryService = class InventoryService {
                     previousStock,
                     newStock,
                     referenceType: 'MANUAL_ADJUSTMENT',
+                    referenceId,
                     reason: dto.reason.trim(),
                     notes: dto.notes?.trim() || null,
                     createdBy: userName,
                 },
             });
-            return { stock, movement, previousStock, newStock };
+            return { stock, movement, previousStock, newStock, referenceId };
         });
         await this.auditService.logAudit(user.id, userName, user.role || 'Administrador', 'INVENTORY_ADJUSTMENT', `Ajuste (${dto.adjustmentQuantity > 0 ? '+' : ''}${dto.adjustmentQuantity}) para "${product.name}" en "${location.name}". Motivo: ${dto.reason}. Stock: ${result.previousStock} -> ${result.newStock}`, result.movement.id);
         return {
@@ -666,6 +673,7 @@ let InventoryService = class InventoryService {
             newStock: result.newStock,
             state: this.computeStockState(result.newStock, Number(result.stock.minimumStock)),
             movementId: result.movement.id,
+            referenceId: result.referenceId,
         };
     }
     async transferInventory(dto, user, businessId = 'default') {

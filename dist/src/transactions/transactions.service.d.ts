@@ -311,6 +311,7 @@ export declare class TransactionsService {
         message: string;
     }>;
     getAllLoans(): Promise<{
+        frequency: string;
         clientName: string;
         clientNumber: string;
         client: {
@@ -352,13 +353,13 @@ export declare class TransactionsService {
         totalAmount: number;
         installmentsCount: number;
         installmentAmount: number;
-        frequency: import("@prisma/client").$Enums.PaymentPeriod;
         firstDueDate: string;
         paidAmount: number;
         pendingAmount: number;
         paidInstallmentsCount: number;
     }[]>;
-    getClientLoans(clientId: string): Promise<({
+    getClientLoans(clientId: string): Promise<{
+        frequency: string;
         installments: {
             id: string;
             createdAt: Date;
@@ -373,7 +374,6 @@ export declare class TransactionsService {
             interest: number;
             paidDate: Date | null;
         }[];
-    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -394,13 +394,13 @@ export declare class TransactionsService {
         totalAmount: number;
         installmentsCount: number;
         installmentAmount: number;
-        frequency: import("@prisma/client").$Enums.PaymentPeriod;
         firstDueDate: string;
         paidAmount: number;
         pendingAmount: number;
         paidInstallmentsCount: number;
-    })[]>;
+    }[]>;
     getLoanById(loanId: string): Promise<{
+        frequency: string;
         installments: {
             id: string;
             createdAt: Date;
@@ -415,7 +415,6 @@ export declare class TransactionsService {
             interest: number;
             paidDate: Date | null;
         }[];
-    } & {
         id: string;
         createdAt: Date;
         updatedAt: Date;
@@ -436,7 +435,6 @@ export declare class TransactionsService {
         totalAmount: number;
         installmentsCount: number;
         installmentAmount: number;
-        frequency: import("@prisma/client").$Enums.PaymentPeriod;
         firstDueDate: string;
         paidAmount: number;
         pendingAmount: number;

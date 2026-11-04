@@ -1379,8 +1379,31 @@ export class TransactionsService {
       const rate = parseFloat(data.interestRate) || 0;
       const count = parseInt(data.installmentsCount, 10) || 1;
       const freq = data.frequency || 'Mensual';
-      const firstDate =
-        data.firstDueDate || new Date().toISOString().split('T')[0];
+      const now = new Date();
+      const todayYear = now.getFullYear();
+      const todayMonth = String(now.getMonth() + 1).padStart(2, '0');
+      const todayDay = String(now.getDate()).padStart(2, '0');
+      const todayStr = `${todayYear}-${todayMonth}-${todayDay}`;
+
+      const minDateObj = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - 15,
+      );
+      const minAllowedYear = minDateObj.getFullYear();
+      const minAllowedMonth = String(minDateObj.getMonth() + 1).padStart(2, '0');
+      const minAllowedDay = String(minDateObj.getDate()).padStart(2, '0');
+      const minAllowedDate = `${minAllowedYear}-${minAllowedMonth}-${minAllowedDay}`;
+
+      const firstDate = data.firstDueDate
+        ? String(data.firstDueDate).split('T')[0]
+        : todayStr;
+
+      if (firstDate < minAllowedDate) {
+        throw new BadRequestException(
+          'La primera fecha de vencimiento excede el máximo permitido de 15 días hacia atrás.',
+        );
+      }
 
       if (cap <= 0) {
         throw new BadRequestException(
@@ -1408,7 +1431,6 @@ export class TransactionsService {
       const baseCap = Math.round((cap / count + Number.EPSILON) * 100) / 100;
       const baseInt =
         Math.round((calculatedInterest / count + Number.EPSILON) * 100) / 100;
-      const todayStr = new Date().toISOString().split('T')[0];
 
       const installmentsData: any[] = [];
       let accCap = 0;
@@ -1424,6 +1446,8 @@ export class TransactionsService {
         const dateObj = new Date(y, m - 1, d);
         if (frequency === 'Semanal') {
           dateObj.setDate(dateObj.getDate() + 7 * index);
+        } else if (frequency === 'Cada 20 días' || frequency === 'Cada20Dias') {
+          dateObj.setDate(dateObj.getDate() + 20 * index);
         } else if (frequency === 'Quincenal') {
           dateObj.setDate(dateObj.getDate() + 15 * index);
         } else if (frequency === 'Mensual') {
@@ -1478,7 +1502,11 @@ export class TransactionsService {
           totalAmount: calculatedTotal,
           installmentsCount: count,
           installmentAmount: calculatedInstallment,
-          frequency: (freq === 'Día Fijo' ? 'DiaFijo' : freq) as PaymentPeriod,
+          frequency: (freq === 'Día Fijo' || freq === 'DiaFijo'
+            ? 'DiaFijo'
+            : freq === 'Cada 20 días' || freq === 'Cada20Dias'
+              ? 'Cada20Dias'
+              : freq) as PaymentPeriod,
           firstDueDate: firstDate,
           paidAmount: 0,
           pendingAmount: calculatedTotal,
@@ -1570,6 +1598,12 @@ export class TransactionsService {
 
     return list.map((l) => ({
       ...l,
+      frequency:
+        l.frequency === 'DiaFijo'
+          ? 'Día Fijo'
+          : l.frequency === 'Cada20Dias'
+            ? 'Cada 20 días'
+            : l.frequency,
       clientName: l.client?.name || '',
       clientNumber: l.client?.clientNumber || '',
     }));
@@ -1581,7 +1615,15 @@ export class TransactionsService {
       include: { installments: { orderBy: { installmentNumber: 'asc' } } },
       orderBy: { date: 'desc' },
     });
-    return list;
+    return list.map((loan) => ({
+      ...loan,
+      frequency:
+        loan.frequency === 'DiaFijo'
+          ? 'Día Fijo'
+          : loan.frequency === 'Cada20Dias'
+            ? 'Cada 20 días'
+            : loan.frequency,
+    }));
   }
 
   async getLoanById(loanId: string) {
@@ -1592,7 +1634,15 @@ export class TransactionsService {
     if (!loan) {
       throw new NotFoundException('Crédito no encontrado');
     }
-    return loan;
+    return {
+      ...loan,
+      frequency:
+        loan.frequency === 'DiaFijo'
+          ? 'Día Fijo'
+          : loan.frequency === 'Cada20Dias'
+            ? 'Cada 20 días'
+            : loan.frequency,
+    };
   }
 
   async annulLoan(loanId: string, reason: string, user: any) {

@@ -258,7 +258,24 @@ describe('ETAPA 1: Inventario Multi-Tienda / Multi-Almacén (Pruebas A a L)', ()
           inventoryMovementDb.push(item);
           return item;
         }),
-        findMany: jest.fn(async () => inventoryMovementDb),
+        findMany: jest.fn(async () =>
+          inventoryMovementDb.map((m) => ({
+            ...m,
+            location: locationsDb.find((l) => l.id === m.locationId) || {
+              id: m.locationId,
+              name: 'Tienda Centro',
+              type: LocationType.STORE,
+              code: 'T01',
+            },
+            product: productsDb.find((p) => p.id === m.productId) || {
+              id: m.productId,
+              name: 'Producto Mock',
+              sku: 'SKU-001',
+              barcode: 'BAR-001',
+              saleType: ProductSaleType.UNIT,
+            },
+          }))
+        ),
         count: jest.fn(async () => inventoryMovementDb.length),
       },
 
@@ -673,5 +690,162 @@ describe('ETAPA 1: Inventario Multi-Tienda / Multi-Almacén (Pruebas A a L)', ()
     } as any;
 
     expect(guard.canActivate(mockExecutionContext)).toBe(true);
+  });
+
+  describe('Trazabilidad de Ajustes de Inventario: Motivo, Notas y Referencia (Casos A a F)', () => {
+    it('A. Ajuste positivo guarda reason correctamente', async () => {
+      inventoryStockDb.push({
+        id: 'st-pos-1',
+        locationId: 'loc-tienda-a',
+        productId: 'prod-coca',
+        quantity: 10,
+        minimumStock: 5,
+      });
+
+      const res = await inventoryService.adjustInventory(
+        {
+          locationId: 'loc-tienda-a',
+          productId: 'prod-coca',
+          adjustmentQuantity: 80,
+          reason: 'Conteo físico mensual',
+        },
+        adminUser,
+      );
+
+      expect(res.success).toBe(true);
+      expect(res.previousStock).toBe(10);
+      expect(res.newStock).toBe(90);
+
+      const mov = inventoryMovementDb.find(
+        (m) => m.type === InventoryMovementType.ADJUSTMENT_POSITIVE,
+      );
+      expect(mov).toBeDefined();
+      expect(mov.reason).toBe('Conteo físico mensual');
+      expect(mov.quantity).toBe(80);
+    });
+
+    it('B. Ajuste negativo guarda reason correctamente', async () => {
+      inventoryStockDb.push({
+        id: 'st-neg-1',
+        locationId: 'loc-tienda-a',
+        productId: 'prod-coca',
+        quantity: 20,
+        minimumStock: 5,
+      });
+
+      const res = await inventoryService.adjustInventory(
+        {
+          locationId: 'loc-tienda-a',
+          productId: 'prod-coca',
+          adjustmentQuantity: -7,
+          reason: 'Merma por fecha de vencimiento alcanzada',
+        },
+        adminUser,
+      );
+
+      expect(res.success).toBe(true);
+      const mov = inventoryMovementDb.find(
+        (m) =>
+          m.type === InventoryMovementType.ADJUSTMENT_NEGATIVE &&
+          m.reason === 'Merma por fecha de vencimiento alcanzada',
+      );
+      expect(mov).toBeDefined();
+      expect(mov.quantity).toBe(-7);
+      expect(mov.reason).toBe('Merma por fecha de vencimiento alcanzada');
+    });
+
+    it('C. Notes opcional se persiste junto al movimiento', async () => {
+      const res = await inventoryService.adjustInventory(
+        {
+          locationId: 'loc-tienda-a',
+          productId: 'prod-coca',
+          adjustmentQuantity: 15,
+          reason: 'Conteo físico mensual',
+          notes: 'Se encontraron 15 unidades en almacén posterior.',
+        },
+        adminUser,
+      );
+
+      expect(res.success).toBe(true);
+      const mov = inventoryMovementDb.find(
+        (m) => m.notes === 'Se encontraron 15 unidades en almacén posterior.',
+      );
+      expect(mov).toBeDefined();
+      expect(mov.reason).toBe('Conteo físico mensual');
+      expect(mov.notes).toBe('Se encontraron 15 unidades en almacén posterior.');
+    });
+
+    it('D. Movimiento sin notes continúa funcionando normalmente con notes en null', async () => {
+      const res = await inventoryService.adjustInventory(
+        {
+          locationId: 'loc-tienda-a',
+          productId: 'prod-coca',
+          adjustmentQuantity: 5,
+          reason: 'Ajuste regular sin observaciones',
+        },
+        adminUser,
+      );
+
+      expect(res.success).toBe(true);
+      const mov = inventoryMovementDb.find(
+        (m) => m.reason === 'Ajuste regular sin observaciones',
+      );
+      expect(mov).toBeDefined();
+      expect(mov.notes).toBeNull();
+    });
+
+    it('E. getMovements devuelve reason, notes, referenceType y referenceId', async () => {
+      inventoryMovementDb.push({
+        id: 'mov-kardex-1',
+        locationId: 'loc-tienda-a',
+        productId: 'prod-coca',
+        type: InventoryMovementType.ADJUSTMENT_POSITIVE,
+        quantity: 80,
+        previousStock: 0,
+        newStock: 80,
+        referenceType: 'MANUAL_ADJUSTMENT',
+        referenceId: 'ADJ-102938',
+        reason: 'Conteo físico mensual',
+        notes: 'Inventario encontrado en depósito posterior.',
+        createdBy: 'Admin User',
+        createdAt: new Date(),
+      });
+
+      const res = await inventoryService.getMovements({ productId: 'prod-coca' });
+      expect(res.movements.length).toBeGreaterThan(0);
+
+      const target = res.movements.find((m) => m.id === 'mov-kardex-1');
+      expect(target).toBeDefined();
+      expect(target?.reason).toBe('Conteo físico mensual');
+      expect(target?.notes).toBe('Inventario encontrado en depósito posterior.');
+      expect(target?.referenceType).toBe('MANUAL_ADJUSTMENT');
+      expect(target?.referenceId).toBe('ADJ-102938');
+    });
+
+    it('F. Reference automática no reemplaza el motivo escrito por el usuario', async () => {
+      const res = await inventoryService.adjustInventory(
+        {
+          locationId: 'loc-tienda-a',
+          productId: 'prod-coca',
+          adjustmentQuantity: 10,
+          reason: 'Conteo físico mensual auditado',
+          notes: 'Verificado por auditor externo',
+        },
+        adminUser,
+      );
+
+      expect(res.success).toBe(true);
+      expect(res.referenceId).toMatch(/^ADJ-/);
+
+      const mov = inventoryMovementDb.find(
+        (m) => m.reason === 'Conteo físico mensual auditado',
+      );
+      expect(mov).toBeDefined();
+      // El motivo NO es sobreescrito por la referencia ni por mensajes del sistema
+      expect(mov.reason).toBe('Conteo físico mensual auditado');
+      expect(mov.referenceType).toBe('MANUAL_ADJUSTMENT');
+      expect(mov.referenceId).toMatch(/^ADJ-/);
+      expect(mov.reason).not.toBe(mov.referenceId);
+    });
   });
 });

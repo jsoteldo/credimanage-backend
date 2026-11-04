@@ -23,7 +23,10 @@ export declare class InventoryController {
             type: import("@prisma/client").$Enums.InventoryMovementType;
             quantity: number;
             createdAt: Date;
+            reason: string | null;
             notes: string | null;
+            referenceType: string | null;
+            referenceId: string | null;
         } | null;
         updatedAt: Date;
     }[] | {
@@ -194,6 +197,7 @@ export declare class InventoryController {
         newStock: number;
         state: import("./inventory.service").StockState;
         movementId: string;
+        referenceId: string;
     }>;
     transferInventory(dto: TransferInventoryDto, req: any): Promise<{
         success: boolean;
