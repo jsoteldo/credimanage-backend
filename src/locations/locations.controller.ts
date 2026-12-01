@@ -21,7 +21,6 @@ export class LocationsController {
   constructor(private locationsService: LocationsService) {}
 
   @Get()
-  @RequirePermissions('location.view')
   async getLocations(
     @Query('type') type?: LocationType,
     @Query('active') active?: string,
@@ -31,7 +30,6 @@ export class LocationsController {
   }
 
   @Get(':id')
-  @RequirePermissions('location.view')
   async getLocationById(@Param('id') id: string) {
     return this.locationsService.getLocationById(id);
   }

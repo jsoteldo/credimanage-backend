@@ -46,7 +46,6 @@ let LocationsController = class LocationsController {
 exports.LocationsController = LocationsController;
 __decorate([
     (0, common_1.Get)(),
-    (0, permissions_decorator_1.RequirePermissions)('location.view'),
     __param(0, (0, common_1.Query)('type')),
     __param(1, (0, common_1.Query)('active')),
     __param(2, (0, common_1.Query)('q')),
@@ -56,7 +55,6 @@ __decorate([
 ], LocationsController.prototype, "getLocations", null);
 __decorate([
     (0, common_1.Get)(':id'),
-    (0, permissions_decorator_1.RequirePermissions)('location.view'),
     __param(0, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String]),

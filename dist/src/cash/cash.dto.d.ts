@@ -19,6 +19,7 @@ export declare class OpenCashSessionDto {
 export declare class CloseCashSessionDto {
     countedCashAmount: number;
     notes?: string;
+    lastMovementCount?: number;
 }
 export declare class CreateCashMovementDto {
     type: 'CASH_IN' | 'CASH_OUT';
@@ -58,6 +59,69 @@ export declare class GetCashMovementsQueryDto {
     paymentMethod?: SalePaymentMethod;
     startDate?: string;
     endDate?: string;
+    page?: number;
+    limit?: number;
+}
+export declare class CreateCashTransferDto {
+    cashSessionId?: string;
+    cashRegisterId?: string;
+    storeId?: string;
+    toUserId?: string;
+    modality: 'NORMAL' | 'EXCEPTIONAL';
+    reason: string;
+    observations?: string;
+    confirmDelivery?: boolean;
+    confirmDeliveryNow?: boolean;
+}
+export declare class ConfirmDeliveryCashTransferDto {
+    observations?: string;
+    notes?: string;
+    cashierPassword?: string;
+}
+export declare class ApproveCashTransferDto {
+    countedCashAmount?: number;
+    countedAmount?: number;
+    skipArqueo?: boolean;
+    withoutArqueo?: boolean;
+    noArqueoJustification?: string;
+    noArqueoReason?: string;
+    authorizationNotes?: string;
+    differenceNotes?: string;
+    arqueoObservations?: string;
+    observations?: string;
+}
+export declare class RejectCashTransferDto {
+    reason?: string;
+    rejectionReason?: string;
+}
+export declare class CancelCashTransferDto {
+    reason?: string;
+    cancellationReason?: string;
+}
+export declare class ConfirmReceptionCashTransferDto {
+    countedCashAmount?: number;
+    countedAmount?: number;
+    acceptedConformity?: boolean;
+    differenceNotes?: string;
+    arqueoObservations?: string;
+    observations?: string;
+}
+export declare class ResolveTransferIncidentDto {
+    resolutionNotes: string;
+    countedCashAmount?: number;
+}
+export declare class GetCashTransfersQueryDto {
+    storeId?: string;
+    cashRegisterId?: string;
+    cashSessionId?: string;
+    status?: string;
+    modality?: string;
+    userId?: string;
+    fromUserId?: string;
+    toUserId?: string;
+    startDate?: string;
+    endDate?: string;
+    pendingIncident?: string;
     page?: number;
     limit?: number;
 }

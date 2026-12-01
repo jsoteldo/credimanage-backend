@@ -48,7 +48,6 @@ let DepartmentsController = class DepartmentsController {
 exports.DepartmentsController = DepartmentsController;
 __decorate([
     (0, common_1.Get)(),
-    (0, permissions_decorator_1.RequirePermissions)('department.view'),
     __param(0, (0, common_1.Query)('active')),
     __param(1, (0, common_1.Query)('q')),
     __metadata("design:type", Function),
@@ -57,7 +56,6 @@ __decorate([
 ], DepartmentsController.prototype, "getDepartments", null);
 __decorate([
     (0, common_1.Get)(':id'),
-    (0, permissions_decorator_1.RequirePermissions)('department.view'),
     __param(0, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String]),

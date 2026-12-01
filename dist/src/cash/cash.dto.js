@@ -9,7 +9,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.GetCashMovementsQueryDto = exports.GetCashSessionsQueryDto = exports.ReceiptConfigDto = exports.CreateCashMovementDto = exports.CloseCashSessionDto = exports.OpenCashSessionDto = exports.UpdateCashRegisterDto = exports.CreateCashRegisterDto = void 0;
+exports.GetCashTransfersQueryDto = exports.ResolveTransferIncidentDto = exports.ConfirmReceptionCashTransferDto = exports.CancelCashTransferDto = exports.RejectCashTransferDto = exports.ApproveCashTransferDto = exports.ConfirmDeliveryCashTransferDto = exports.CreateCashTransferDto = exports.GetCashMovementsQueryDto = exports.GetCashSessionsQueryDto = exports.ReceiptConfigDto = exports.CreateCashMovementDto = exports.CloseCashSessionDto = exports.OpenCashSessionDto = exports.UpdateCashRegisterDto = exports.CreateCashRegisterDto = void 0;
 const class_validator_1 = require("class-validator");
 const class_transformer_1 = require("class-transformer");
 const client_1 = require("@prisma/client");
@@ -94,6 +94,7 @@ __decorate([
 class CloseCashSessionDto {
     countedCashAmount;
     notes;
+    lastMovementCount;
 }
 exports.CloseCashSessionDto = CloseCashSessionDto;
 __decorate([
@@ -107,6 +108,13 @@ __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
 ], CloseCashSessionDto.prototype, "notes", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_transformer_1.Type)(() => Number),
+    (0, class_validator_1.IsInt)(),
+    (0, class_validator_1.Min)(0),
+    __metadata("design:type", Number)
+], CloseCashSessionDto.prototype, "lastMovementCount", void 0);
 class CreateCashMovementDto {
     type;
     amount;
@@ -323,4 +331,323 @@ __decorate([
     (0, class_validator_1.IsNumber)(),
     __metadata("design:type", Number)
 ], GetCashMovementsQueryDto.prototype, "limit", void 0);
+class CreateCashTransferDto {
+    cashSessionId;
+    cashRegisterId;
+    storeId;
+    toUserId;
+    modality;
+    reason;
+    observations;
+    confirmDelivery;
+    confirmDeliveryNow;
+}
+exports.CreateCashTransferDto = CreateCashTransferDto;
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreateCashTransferDto.prototype, "cashSessionId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreateCashTransferDto.prototype, "cashRegisterId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreateCashTransferDto.prototype, "storeId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreateCashTransferDto.prototype, "toUserId", void 0);
+__decorate([
+    (0, class_validator_1.IsIn)(['NORMAL', 'EXCEPTIONAL'], {
+        message: 'La modalidad de transferencia debe ser NORMAL o EXCEPTIONAL',
+    }),
+    __metadata("design:type", String)
+], CreateCashTransferDto.prototype, "modality", void 0);
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsNotEmpty)({ message: 'El motivo de la transferencia es obligatorio' }),
+    __metadata("design:type", String)
+], CreateCashTransferDto.prototype, "reason", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreateCashTransferDto.prototype, "observations", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], CreateCashTransferDto.prototype, "confirmDelivery", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], CreateCashTransferDto.prototype, "confirmDeliveryNow", void 0);
+class ConfirmDeliveryCashTransferDto {
+    observations;
+    notes;
+    cashierPassword;
+}
+exports.ConfirmDeliveryCashTransferDto = ConfirmDeliveryCashTransferDto;
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], ConfirmDeliveryCashTransferDto.prototype, "observations", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], ConfirmDeliveryCashTransferDto.prototype, "notes", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], ConfirmDeliveryCashTransferDto.prototype, "cashierPassword", void 0);
+class ApproveCashTransferDto {
+    countedCashAmount;
+    countedAmount;
+    skipArqueo;
+    withoutArqueo;
+    noArqueoJustification;
+    noArqueoReason;
+    authorizationNotes;
+    differenceNotes;
+    arqueoObservations;
+    observations;
+}
+exports.ApproveCashTransferDto = ApproveCashTransferDto;
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_transformer_1.Type)(() => Number),
+    (0, class_validator_1.IsNumber)(),
+    (0, class_validator_1.Min)(0, { message: 'El saldo contado no puede ser negativo' }),
+    __metadata("design:type", Number)
+], ApproveCashTransferDto.prototype, "countedCashAmount", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_transformer_1.Type)(() => Number),
+    (0, class_validator_1.IsNumber)(),
+    (0, class_validator_1.Min)(0, { message: 'El saldo contado no puede ser negativo' }),
+    __metadata("design:type", Number)
+], ApproveCashTransferDto.prototype, "countedAmount", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], ApproveCashTransferDto.prototype, "skipArqueo", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], ApproveCashTransferDto.prototype, "withoutArqueo", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], ApproveCashTransferDto.prototype, "noArqueoJustification", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], ApproveCashTransferDto.prototype, "noArqueoReason", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], ApproveCashTransferDto.prototype, "authorizationNotes", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], ApproveCashTransferDto.prototype, "differenceNotes", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], ApproveCashTransferDto.prototype, "arqueoObservations", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], ApproveCashTransferDto.prototype, "observations", void 0);
+class RejectCashTransferDto {
+    reason;
+    rejectionReason;
+}
+exports.RejectCashTransferDto = RejectCashTransferDto;
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], RejectCashTransferDto.prototype, "reason", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], RejectCashTransferDto.prototype, "rejectionReason", void 0);
+class CancelCashTransferDto {
+    reason;
+    cancellationReason;
+}
+exports.CancelCashTransferDto = CancelCashTransferDto;
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CancelCashTransferDto.prototype, "reason", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CancelCashTransferDto.prototype, "cancellationReason", void 0);
+class ConfirmReceptionCashTransferDto {
+    countedCashAmount;
+    countedAmount;
+    acceptedConformity;
+    differenceNotes;
+    arqueoObservations;
+    observations;
+}
+exports.ConfirmReceptionCashTransferDto = ConfirmReceptionCashTransferDto;
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_transformer_1.Type)(() => Number),
+    (0, class_validator_1.IsNumber)(),
+    (0, class_validator_1.Min)(0, { message: 'El saldo contado no puede ser negativo' }),
+    __metadata("design:type", Number)
+], ConfirmReceptionCashTransferDto.prototype, "countedCashAmount", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_transformer_1.Type)(() => Number),
+    (0, class_validator_1.IsNumber)(),
+    (0, class_validator_1.Min)(0, { message: 'El saldo contado no puede ser negativo' }),
+    __metadata("design:type", Number)
+], ConfirmReceptionCashTransferDto.prototype, "countedAmount", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], ConfirmReceptionCashTransferDto.prototype, "acceptedConformity", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], ConfirmReceptionCashTransferDto.prototype, "differenceNotes", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], ConfirmReceptionCashTransferDto.prototype, "arqueoObservations", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], ConfirmReceptionCashTransferDto.prototype, "observations", void 0);
+class ResolveTransferIncidentDto {
+    resolutionNotes;
+    countedCashAmount;
+}
+exports.ResolveTransferIncidentDto = ResolveTransferIncidentDto;
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsNotEmpty)({ message: 'Debe registrar la nota de resolución de la incidencia' }),
+    __metadata("design:type", String)
+], ResolveTransferIncidentDto.prototype, "resolutionNotes", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_transformer_1.Type)(() => Number),
+    (0, class_validator_1.IsNumber)(),
+    (0, class_validator_1.Min)(0),
+    __metadata("design:type", Number)
+], ResolveTransferIncidentDto.prototype, "countedCashAmount", void 0);
+class GetCashTransfersQueryDto {
+    storeId;
+    cashRegisterId;
+    cashSessionId;
+    status;
+    modality;
+    userId;
+    fromUserId;
+    toUserId;
+    startDate;
+    endDate;
+    pendingIncident;
+    page;
+    limit;
+}
+exports.GetCashTransfersQueryDto = GetCashTransfersQueryDto;
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], GetCashTransfersQueryDto.prototype, "storeId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], GetCashTransfersQueryDto.prototype, "cashRegisterId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], GetCashTransfersQueryDto.prototype, "cashSessionId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], GetCashTransfersQueryDto.prototype, "status", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], GetCashTransfersQueryDto.prototype, "modality", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], GetCashTransfersQueryDto.prototype, "userId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], GetCashTransfersQueryDto.prototype, "fromUserId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], GetCashTransfersQueryDto.prototype, "toUserId", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], GetCashTransfersQueryDto.prototype, "startDate", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], GetCashTransfersQueryDto.prototype, "endDate", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], GetCashTransfersQueryDto.prototype, "pendingIncident", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_transformer_1.Type)(() => Number),
+    (0, class_validator_1.IsNumber)(),
+    __metadata("design:type", Number)
+], GetCashTransfersQueryDto.prototype, "page", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_transformer_1.Type)(() => Number),
+    (0, class_validator_1.IsNumber)(),
+    __metadata("design:type", Number)
+], GetCashTransfersQueryDto.prototype, "limit", void 0);
 //# sourceMappingURL=cash.dto.js.map

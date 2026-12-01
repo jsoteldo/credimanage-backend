@@ -72,14 +72,20 @@ let SalesService = class SalesService {
         }
         else {
             if (user?.id) {
-                activeCashSession = await this.prisma.cashSession.findFirst({
+                const candidate = await this.prisma.cashSession.findFirst({
                     where: {
                         storeId: dto.storeId,
                         businessId,
                         status: client_1.CashSessionStatus.OPEN,
-                        openedByUserId: user.id,
+                        OR: [
+                            { currentResponsibleUserId: user.id },
+                            { currentResponsibleUserId: null, openedByUserId: user.id },
+                        ],
                     },
                 });
+                if (candidate) {
+                    activeCashSession = candidate;
+                }
             }
             if (!activeCashSession) {
                 activeCashSession = await this.prisma.cashSession.findFirst({
@@ -93,6 +99,11 @@ let SalesService = class SalesService {
         }
         if (!activeCashSession) {
             throw new common_1.BadRequestException('No existe una caja abierta. Debes abrir un turno antes de registrar ventas.');
+        }
+        const activeResponsibleId = activeCashSession.currentResponsibleUserId ||
+            activeCashSession.openedByUserId;
+        if (activeResponsibleId && user?.id && activeResponsibleId !== user.id) {
+            throw new common_1.ForbiddenException('La caja seleccionada se encuentra abierta y asignada a otro usuario. Para continuar operando, debes solicitar una transferencia de caja.');
         }
         const aggregatedItemsMap = new Map();
         for (const it of dto.items) {
@@ -268,6 +279,25 @@ let SalesService = class SalesService {
         }
         const userName = user.name || user.email || 'Cajero';
         const result = await this.prisma.$transaction(async (tx) => {
+            if ((activeCashSession.currentResponsibleUserId ||
+                activeCashSession.openedByUserId) &&
+                tx.cashSession?.findUnique) {
+                const freshSession = await tx.cashSession.findUnique({
+                    where: { id: activeCashSession.id },
+                });
+                if (freshSession) {
+                    if (freshSession.status !== client_1.CashSessionStatus.OPEN) {
+                        throw new common_1.BadRequestException('La sesión de caja se cerró antes de confirmar la venta (RN26).');
+                    }
+                    const freshResponsibleId = freshSession.currentResponsibleUserId || freshSession.openedByUserId;
+                    if (freshResponsibleId && user?.id && freshResponsibleId !== user.id) {
+                        throw new common_1.ForbiddenException('El turno activo de la caja ya no te pertenece. La venta no puede confirmarse (RN26).');
+                    }
+                }
+            }
+            const activeShiftId = activeCashSession.activeShiftId || undefined;
+            const hasResponsibleTracking = Boolean(activeCashSession.currentResponsibleUserId ||
+                activeCashSession.activeShiftId);
             const saleNumber = await this.generateSaleNumber(tx);
             const sale = await tx.sale.create({
                 data: {
@@ -275,6 +305,10 @@ let SalesService = class SalesService {
                     saleNumber,
                     storeId: dto.storeId,
                     cashSessionId: activeCashSession.id,
+                    ...(activeShiftId ? { cashShiftId: activeShiftId } : {}),
+                    ...(hasResponsibleTracking && user?.id
+                        ? { responsibleUserId: user.id }
+                        : {}),
                     clientId: dto.clientId || null,
                     status: client_1.SaleStatus.COMPLETED,
                     subtotal: new client_1.Prisma.Decimal(subtotal),
@@ -321,6 +355,7 @@ let SalesService = class SalesService {
                         data: {
                             businessId,
                             cashSessionId: activeCashSession.id,
+                            ...(activeShiftId ? { cashShiftId: activeShiftId } : {}),
                             storeId: dto.storeId,
                             cashRegisterId: activeCashSession.cashRegisterId,
                             saleId: sale.id,
@@ -689,7 +724,10 @@ let SalesService = class SalesService {
                             storeId: sale.storeId,
                             businessId: sale.businessId,
                             status: client_1.CashSessionStatus.OPEN,
-                            openedByUserId: user.id,
+                            OR: [
+                                { currentResponsibleUserId: user.id },
+                                { currentResponsibleUserId: null, openedByUserId: user.id },
+                            ],
                         },
                     });
                 }
@@ -891,7 +929,10 @@ let SalesService = class SalesService {
                         storeId: dto.storeId,
                         businessId,
                         status: client_1.CashSessionStatus.OPEN,
-                        openedByUserId: user.id,
+                        OR: [
+                            { currentResponsibleUserId: user.id },
+                            { currentResponsibleUserId: null, openedByUserId: user.id },
+                        ],
                     },
                 });
             }

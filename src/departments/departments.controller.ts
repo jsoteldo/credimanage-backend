@@ -21,7 +21,6 @@ export class DepartmentsController {
   constructor(private departmentsService: DepartmentsService) {}
 
   @Get()
-  @RequirePermissions('department.view')
   async getDepartments(
     @Query('active') active?: string,
     @Query('q') q?: string,
@@ -30,7 +29,6 @@ export class DepartmentsController {
   }
 
   @Get(':id')
-  @RequirePermissions('department.view')
   async getDepartmentById(@Param('id') id: string) {
     return this.departmentsService.getDepartmentById(id);
   }

@@ -7,6 +7,7 @@ import {
   Min,
   IsBoolean,
   IsIn,
+  IsInt,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
@@ -78,6 +79,12 @@ export class CloseCashSessionDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  lastMovementCount?: number;
 }
 
 export class CreateCashMovementDto {
@@ -225,3 +232,225 @@ export class GetCashMovementsQueryDto {
   @IsNumber()
   limit?: number;
 }
+
+// =========================================================================
+// TRANSFERENCIAS DE CAJA Y RELEVO DE CAJEROS (DTOs)
+// =========================================================================
+
+export class CreateCashTransferDto {
+  @IsOptional()
+  @IsString()
+  cashSessionId?: string;
+
+  @IsOptional()
+  @IsString()
+  cashRegisterId?: string;
+
+  @IsOptional()
+  @IsString()
+  storeId?: string;
+
+  @IsOptional()
+  @IsString()
+  toUserId?: string;
+
+  @IsIn(['NORMAL', 'EXCEPTIONAL'], {
+    message: 'La modalidad de transferencia debe ser NORMAL o EXCEPTIONAL',
+  })
+  modality: 'NORMAL' | 'EXCEPTIONAL';
+
+  @IsString()
+  @IsNotEmpty({ message: 'El motivo de la transferencia es obligatorio' })
+  reason: string;
+
+  @IsOptional()
+  @IsString()
+  observations?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  confirmDelivery?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  confirmDeliveryNow?: boolean;
+}
+
+export class ConfirmDeliveryCashTransferDto {
+  @IsOptional()
+  @IsString()
+  observations?: string;
+
+  @IsOptional()
+  @IsString()
+  notes?: string;
+
+  @IsOptional()
+  @IsString()
+  cashierPassword?: string;
+}
+
+export class ApproveCashTransferDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0, { message: 'El saldo contado no puede ser negativo' })
+  countedCashAmount?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0, { message: 'El saldo contado no puede ser negativo' })
+  countedAmount?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  skipArqueo?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  withoutArqueo?: boolean;
+
+  @IsOptional()
+  @IsString()
+  noArqueoJustification?: string;
+
+  @IsOptional()
+  @IsString()
+  noArqueoReason?: string;
+
+  @IsOptional()
+  @IsString()
+  authorizationNotes?: string;
+
+  @IsOptional()
+  @IsString()
+  differenceNotes?: string;
+
+  @IsOptional()
+  @IsString()
+  arqueoObservations?: string;
+
+  @IsOptional()
+  @IsString()
+  observations?: string;
+}
+
+export class RejectCashTransferDto {
+  @IsOptional()
+  @IsString()
+  reason?: string;
+
+  @IsOptional()
+  @IsString()
+  rejectionReason?: string;
+}
+
+export class CancelCashTransferDto {
+  @IsOptional()
+  @IsString()
+  reason?: string;
+
+  @IsOptional()
+  @IsString()
+  cancellationReason?: string;
+}
+
+export class ConfirmReceptionCashTransferDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0, { message: 'El saldo contado no puede ser negativo' })
+  countedCashAmount?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0, { message: 'El saldo contado no puede ser negativo' })
+  countedAmount?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  acceptedConformity?: boolean;
+
+  @IsOptional()
+  @IsString()
+  differenceNotes?: string;
+
+  @IsOptional()
+  @IsString()
+  arqueoObservations?: string;
+
+  @IsOptional()
+  @IsString()
+  observations?: string;
+}
+
+export class ResolveTransferIncidentDto {
+  @IsString()
+  @IsNotEmpty({ message: 'Debe registrar la nota de resolución de la incidencia' })
+  resolutionNotes: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  countedCashAmount?: number;
+}
+
+export class GetCashTransfersQueryDto {
+  @IsOptional()
+  @IsString()
+  storeId?: string;
+
+  @IsOptional()
+  @IsString()
+  cashRegisterId?: string;
+
+  @IsOptional()
+  @IsString()
+  cashSessionId?: string;
+
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @IsOptional()
+  @IsString()
+  modality?: string;
+
+  @IsOptional()
+  @IsString()
+  userId?: string;
+
+  @IsOptional()
+  @IsString()
+  fromUserId?: string;
+
+  @IsOptional()
+  @IsString()
+  toUserId?: string;
+
+  @IsOptional()
+  @IsString()
+  startDate?: string;
+
+  @IsOptional()
+  @IsString()
+  endDate?: string;
+
+  @IsOptional()
+  @IsString()
+  pendingIncident?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  page?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  limit?: number;
+}
+

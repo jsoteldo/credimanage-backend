@@ -1,118 +1,56 @@
 import { CashRegisterStatus } from '@prisma/client';
 import { CashService } from './cash.service';
-import { CreateCashRegisterDto, UpdateCashRegisterDto, OpenCashSessionDto, CloseCashSessionDto, CreateCashMovementDto, ReceiptConfigDto, GetCashSessionsQueryDto, GetCashMovementsQueryDto } from './cash.dto';
+import { CreateCashRegisterDto, UpdateCashRegisterDto, OpenCashSessionDto, CloseCashSessionDto, CreateCashMovementDto, ReceiptConfigDto, GetCashSessionsQueryDto, GetCashMovementsQueryDto, CreateCashTransferDto, ConfirmDeliveryCashTransferDto, ApproveCashTransferDto, RejectCashTransferDto, CancelCashTransferDto, ConfirmReceptionCashTransferDto, ResolveTransferIncidentDto, GetCashTransfersQueryDto } from './cash.dto';
 export declare class CashController {
     private readonly cashService;
     constructor(cashService: CashService);
     createRegister(dto: CreateCashRegisterDto, req: any): Promise<{
         store: {
             id: string;
-            name: string;
             code: string | null;
+            name: string;
         };
     } & {
         id: string;
+        businessId: string;
+        code: string;
         name: string;
+        status: import("@prisma/client").$Enums.CashRegisterStatus;
         createdAt: Date;
         updatedAt: Date;
-        code: string;
-        status: import("@prisma/client").$Enums.CashRegisterStatus;
-        businessId: string;
         storeId: string;
     }>;
-    getRegisters(storeId?: string): Promise<{
-        activeSession: {
-            openedByUser: {
-                id: string;
-                email: string;
-                name: string;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            status: import("@prisma/client").$Enums.CashSessionStatus;
-            notes: string | null;
-            businessId: string;
-            cashRegisterId: string;
-            storeId: string;
-            openedByUserId: string;
-            openedAt: Date;
-            openingCashAmount: import("@prisma/client-runtime-utils").Decimal;
-            closedAt: Date | null;
-            closedByUserId: string | null;
-            expectedCashAmount: import("@prisma/client-runtime-utils").Decimal | null;
-            countedCashAmount: import("@prisma/client-runtime-utils").Decimal | null;
-            differenceAmount: import("@prisma/client-runtime-utils").Decimal | null;
-        };
-        store: {
-            id: string;
-            name: string;
-            code: string | null;
-        };
-        sessions: ({
-            openedByUser: {
-                id: string;
-                email: string;
-                name: string;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            status: import("@prisma/client").$Enums.CashSessionStatus;
-            notes: string | null;
-            businessId: string;
-            cashRegisterId: string;
-            storeId: string;
-            openedByUserId: string;
-            openedAt: Date;
-            openingCashAmount: import("@prisma/client-runtime-utils").Decimal;
-            closedAt: Date | null;
-            closedByUserId: string | null;
-            expectedCashAmount: import("@prisma/client-runtime-utils").Decimal | null;
-            countedCashAmount: import("@prisma/client-runtime-utils").Decimal | null;
-            differenceAmount: import("@prisma/client-runtime-utils").Decimal | null;
-        })[];
-        id: string;
-        name: string;
-        createdAt: Date;
-        updatedAt: Date;
-        code: string;
-        status: import("@prisma/client").$Enums.CashRegisterStatus;
-        businessId: string;
-        storeId: string;
-    }[]>;
+    getRegisters(storeId?: string): Promise<any[]>;
     updateRegister(id: string, dto: UpdateCashRegisterDto, req: any): Promise<{
         store: {
             id: string;
-            name: string;
             code: string | null;
+            name: string;
         };
     } & {
         id: string;
+        businessId: string;
+        code: string;
         name: string;
+        status: import("@prisma/client").$Enums.CashRegisterStatus;
         createdAt: Date;
         updatedAt: Date;
-        code: string;
-        status: import("@prisma/client").$Enums.CashRegisterStatus;
-        businessId: string;
         storeId: string;
     }>;
     updateRegisterStatus(id: string, status: CashRegisterStatus, req: any): Promise<{
         store: {
             id: string;
-            name: string;
             code: string | null;
+            name: string;
         };
     } & {
         id: string;
+        businessId: string;
+        code: string;
         name: string;
+        status: import("@prisma/client").$Enums.CashRegisterStatus;
         createdAt: Date;
         updatedAt: Date;
-        code: string;
-        status: import("@prisma/client").$Enums.CashRegisterStatus;
-        businessId: string;
         storeId: string;
     }>;
     getCurrentSession(storeId: string, req: any): Promise<any>;
@@ -141,6 +79,7 @@ export declare class CashController {
         cashDebtPayments: number;
         cashLoanPayments: number;
         cashSaleReversals: number;
+        closingAdjustments: number;
         expectedCashAmount: number;
         totalSalesAmount: number;
         salesCount: number;
@@ -156,20 +95,21 @@ export declare class CashController {
     addManualMovement(id: string, dto: CreateCashMovementDto, req: any): Promise<{
         movement: {
             id: string;
-            createdAt: Date;
-            description: string | null;
-            amount: import("@prisma/client-runtime-utils").Decimal;
-            saleId: string | null;
-            paymentMethod: import("@prisma/client").$Enums.SalePaymentMethod;
-            notes: string | null;
-            createdByUserId: string;
             businessId: string;
-            cashRegisterId: string;
+            createdAt: Date;
             storeId: string;
             type: import("@prisma/client").$Enums.CashMovementType;
+            cashRegisterId: string;
+            notes: string | null;
+            saleId: string | null;
+            amount: import("@prisma/client-runtime-utils").Decimal;
+            cashSessionId: string;
+            cashShiftId: string | null;
+            paymentMethod: import("@prisma/client").$Enums.SalePaymentMethod;
             referenceType: string | null;
             referenceId: string | null;
-            cashSessionId: string;
+            description: string | null;
+            createdByUserId: string;
         };
         summary: {
             openingCash: number;
@@ -184,6 +124,7 @@ export declare class CashController {
             cashDebtPayments: number;
             cashLoanPayments: number;
             cashSaleReversals: number;
+            closingAdjustments: number;
             expectedCashAmount: number;
             totalSalesAmount: number;
             salesCount: number;
@@ -200,13 +141,13 @@ export declare class CashController {
     }>;
     getMovements(query: GetCashMovementsQueryDto): Promise<{
         items: ({
-            cashRegister: {
-                id: string;
-                name: string;
-                code: string;
-            };
             store: {
                 id: string;
+                name: string;
+            };
+            cashRegister: {
+                id: string;
+                code: string;
                 name: string;
             };
             createdByUser: {
@@ -215,20 +156,21 @@ export declare class CashController {
             };
         } & {
             id: string;
-            createdAt: Date;
-            description: string | null;
-            amount: import("@prisma/client-runtime-utils").Decimal;
-            saleId: string | null;
-            paymentMethod: import("@prisma/client").$Enums.SalePaymentMethod;
-            notes: string | null;
-            createdByUserId: string;
             businessId: string;
-            cashRegisterId: string;
+            createdAt: Date;
             storeId: string;
             type: import("@prisma/client").$Enums.CashMovementType;
+            cashRegisterId: string;
+            notes: string | null;
+            saleId: string | null;
+            amount: import("@prisma/client-runtime-utils").Decimal;
+            cashSessionId: string;
+            cashShiftId: string | null;
+            paymentMethod: import("@prisma/client").$Enums.SalePaymentMethod;
             referenceType: string | null;
             referenceId: string | null;
-            cashSessionId: string;
+            description: string | null;
+            createdByUserId: string;
         })[];
         pagination: {
             total: number;
@@ -245,15 +187,26 @@ export declare class ReceiptSalesController {
     constructor(cashService: CashService);
     getSaleReceipt(saleId: string): Promise<{
         sale: {
-            client: {
+            store: {
                 id: string;
+                businessId: string;
+                code: string | null;
                 name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                clientNumber: string;
+                address: string | null;
+                type: import("@prisma/client").$Enums.LocationType;
+                active: boolean;
+            };
+            client: {
+                id: string;
+                name: string;
                 status: import("@prisma/client").$Enums.ClientStatus;
-                phone: string;
+                createdAt: Date;
+                updatedAt: Date;
                 address: string;
+                clientNumber: string;
+                phone: string;
                 creditLimit: number;
                 currentBalance: number;
                 dailyDebtBalance: import("@prisma/client-runtime-utils").Decimal | null;
@@ -264,66 +217,57 @@ export declare class ReceiptSalesController {
                 paymentDay: string;
                 nextDueDate: string;
             } | null;
-            payments: {
-                id: string;
-                createdAt: Date;
-                amount: import("@prisma/client-runtime-utils").Decimal;
-                saleId: string;
-                method: import("@prisma/client").$Enums.SalePaymentMethod;
-                reference: string | null;
-            }[];
-            store: {
-                id: string;
-                name: string;
-                active: boolean;
-                createdAt: Date;
-                updatedAt: Date;
-                code: string | null;
-                address: string | null;
-                businessId: string;
-                type: import("@prisma/client").$Enums.LocationType;
-            };
             items: {
                 id: string;
                 createdAt: Date;
-                unitPrice: import("@prisma/client-runtime-utils").Decimal;
-                quantity: number;
                 saleId: string;
                 productId: string;
                 productCodeSnapshot: string;
                 productNameSnapshot: string;
+                quantity: number;
+                unitPrice: import("@prisma/client-runtime-utils").Decimal;
                 lineTotal: import("@prisma/client-runtime-utils").Decimal;
                 productType: import("@prisma/client").$Enums.ProductSaleType;
             }[];
+            payments: {
+                id: string;
+                createdAt: Date;
+                saleId: string;
+                method: import("@prisma/client").$Enums.SalePaymentMethod;
+                amount: import("@prisma/client-runtime-utils").Decimal;
+                reference: string | null;
+            }[];
         } & {
             id: string;
-            createdAt: Date;
+            businessId: string;
             status: import("@prisma/client").$Enums.SaleStatus;
+            createdAt: Date;
+            storeId: string;
+            notes: string | null;
+            saleNumber: string;
             clientId: string | null;
+            subtotal: import("@prisma/client-runtime-utils").Decimal;
+            total: import("@prisma/client-runtime-utils").Decimal;
+            cardSurcharge: import("@prisma/client-runtime-utils").Decimal | null;
+            paymentStatus: string;
+            cashReceived: import("@prisma/client-runtime-utils").Decimal | null;
+            cashChange: import("@prisma/client-runtime-utils").Decimal | null;
+            createdBy: string;
+            completedAt: Date | null;
             annulledAt: Date | null;
             annulledBy: string | null;
-            cardSurcharge: import("@prisma/client-runtime-utils").Decimal | null;
-            notes: string | null;
-            businessId: string;
-            storeId: string;
-            cashSessionId: string | null;
-            createdBy: string;
-            total: import("@prisma/client-runtime-utils").Decimal;
-            cashReceived: import("@prisma/client-runtime-utils").Decimal | null;
-            saleNumber: string;
-            subtotal: import("@prisma/client-runtime-utils").Decimal;
-            paymentStatus: string;
-            cashChange: import("@prisma/client-runtime-utils").Decimal | null;
-            completedAt: Date | null;
             annulReason: string | null;
+            cashSessionId: string | null;
+            cashShiftId: string | null;
+            responsibleUserId: string | null;
         };
     } & {
         number: string;
         id: string;
-        createdAt: Date;
-        saleId: string;
-        notes: string | null;
         businessId: string;
+        createdAt: Date;
+        notes: string | null;
+        saleId: string;
         series: string;
         sequence: number;
         configSnapshot: import("@prisma/client/runtime/client").JsonValue;
@@ -332,15 +276,26 @@ export declare class ReceiptSalesController {
     }>;
     reprintSaleReceipt(saleId: string, req: any): Promise<{
         sale: {
-            client: {
+            store: {
                 id: string;
+                businessId: string;
+                code: string | null;
                 name: string;
                 createdAt: Date;
                 updatedAt: Date;
-                clientNumber: string;
+                address: string | null;
+                type: import("@prisma/client").$Enums.LocationType;
+                active: boolean;
+            };
+            client: {
+                id: string;
+                name: string;
                 status: import("@prisma/client").$Enums.ClientStatus;
-                phone: string;
+                createdAt: Date;
+                updatedAt: Date;
                 address: string;
+                clientNumber: string;
+                phone: string;
                 creditLimit: number;
                 currentBalance: number;
                 dailyDebtBalance: import("@prisma/client-runtime-utils").Decimal | null;
@@ -351,66 +306,57 @@ export declare class ReceiptSalesController {
                 paymentDay: string;
                 nextDueDate: string;
             } | null;
-            payments: {
-                id: string;
-                createdAt: Date;
-                amount: import("@prisma/client-runtime-utils").Decimal;
-                saleId: string;
-                method: import("@prisma/client").$Enums.SalePaymentMethod;
-                reference: string | null;
-            }[];
-            store: {
-                id: string;
-                name: string;
-                active: boolean;
-                createdAt: Date;
-                updatedAt: Date;
-                code: string | null;
-                address: string | null;
-                businessId: string;
-                type: import("@prisma/client").$Enums.LocationType;
-            };
             items: {
                 id: string;
                 createdAt: Date;
-                unitPrice: import("@prisma/client-runtime-utils").Decimal;
-                quantity: number;
                 saleId: string;
                 productId: string;
                 productCodeSnapshot: string;
                 productNameSnapshot: string;
+                quantity: number;
+                unitPrice: import("@prisma/client-runtime-utils").Decimal;
                 lineTotal: import("@prisma/client-runtime-utils").Decimal;
                 productType: import("@prisma/client").$Enums.ProductSaleType;
             }[];
+            payments: {
+                id: string;
+                createdAt: Date;
+                saleId: string;
+                method: import("@prisma/client").$Enums.SalePaymentMethod;
+                amount: import("@prisma/client-runtime-utils").Decimal;
+                reference: string | null;
+            }[];
         } & {
             id: string;
-            createdAt: Date;
+            businessId: string;
             status: import("@prisma/client").$Enums.SaleStatus;
+            createdAt: Date;
+            storeId: string;
+            notes: string | null;
+            saleNumber: string;
             clientId: string | null;
+            subtotal: import("@prisma/client-runtime-utils").Decimal;
+            total: import("@prisma/client-runtime-utils").Decimal;
+            cardSurcharge: import("@prisma/client-runtime-utils").Decimal | null;
+            paymentStatus: string;
+            cashReceived: import("@prisma/client-runtime-utils").Decimal | null;
+            cashChange: import("@prisma/client-runtime-utils").Decimal | null;
+            createdBy: string;
+            completedAt: Date | null;
             annulledAt: Date | null;
             annulledBy: string | null;
-            cardSurcharge: import("@prisma/client-runtime-utils").Decimal | null;
-            notes: string | null;
-            businessId: string;
-            storeId: string;
-            cashSessionId: string | null;
-            createdBy: string;
-            total: import("@prisma/client-runtime-utils").Decimal;
-            cashReceived: import("@prisma/client-runtime-utils").Decimal | null;
-            saleNumber: string;
-            subtotal: import("@prisma/client-runtime-utils").Decimal;
-            paymentStatus: string;
-            cashChange: import("@prisma/client-runtime-utils").Decimal | null;
-            completedAt: Date | null;
             annulReason: string | null;
+            cashSessionId: string | null;
+            cashShiftId: string | null;
+            responsibleUserId: string | null;
         };
     } & {
         number: string;
         id: string;
-        createdAt: Date;
-        saleId: string;
-        notes: string | null;
         businessId: string;
+        createdAt: Date;
+        notes: string | null;
+        saleId: string;
         series: string;
         sequence: number;
         configSnapshot: import("@prisma/client/runtime/client").JsonValue;
@@ -421,182 +367,95 @@ export declare class ReceiptSalesController {
 export declare class StoreCashRegistersController {
     private readonly cashService;
     constructor(cashService: CashService);
-    getRegisters(storeId: string): Promise<{
-        activeSession: {
-            openedByUser: {
-                id: string;
-                email: string;
-                name: string;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            status: import("@prisma/client").$Enums.CashSessionStatus;
-            notes: string | null;
-            businessId: string;
-            cashRegisterId: string;
-            storeId: string;
-            openedByUserId: string;
-            openedAt: Date;
-            openingCashAmount: import("@prisma/client-runtime-utils").Decimal;
-            closedAt: Date | null;
-            closedByUserId: string | null;
-            expectedCashAmount: import("@prisma/client-runtime-utils").Decimal | null;
-            countedCashAmount: import("@prisma/client-runtime-utils").Decimal | null;
-            differenceAmount: import("@prisma/client-runtime-utils").Decimal | null;
-        };
-        store: {
-            id: string;
-            name: string;
-            code: string | null;
-        };
-        sessions: ({
-            openedByUser: {
-                id: string;
-                email: string;
-                name: string;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            status: import("@prisma/client").$Enums.CashSessionStatus;
-            notes: string | null;
-            businessId: string;
-            cashRegisterId: string;
-            storeId: string;
-            openedByUserId: string;
-            openedAt: Date;
-            openingCashAmount: import("@prisma/client-runtime-utils").Decimal;
-            closedAt: Date | null;
-            closedByUserId: string | null;
-            expectedCashAmount: import("@prisma/client-runtime-utils").Decimal | null;
-            countedCashAmount: import("@prisma/client-runtime-utils").Decimal | null;
-            differenceAmount: import("@prisma/client-runtime-utils").Decimal | null;
-        })[];
-        id: string;
-        name: string;
-        createdAt: Date;
-        updatedAt: Date;
-        code: string;
-        status: import("@prisma/client").$Enums.CashRegisterStatus;
-        businessId: string;
-        storeId: string;
-    }[]>;
+    getRegisters(storeId: string): Promise<any[]>;
     createRegister(storeId: string, dto: CreateCashRegisterDto, req: any): Promise<{
         store: {
             id: string;
-            name: string;
             code: string | null;
+            name: string;
         };
     } & {
         id: string;
+        businessId: string;
+        code: string;
         name: string;
+        status: import("@prisma/client").$Enums.CashRegisterStatus;
         createdAt: Date;
         updatedAt: Date;
-        code: string;
-        status: import("@prisma/client").$Enums.CashRegisterStatus;
-        businessId: string;
         storeId: string;
     }>;
 }
 export declare class CashRegistersDirectController {
     private readonly cashService;
     constructor(cashService: CashService);
-    getRegisters(storeId?: string): Promise<{
-        activeSession: {
-            openedByUser: {
-                id: string;
-                email: string;
-                name: string;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            status: import("@prisma/client").$Enums.CashSessionStatus;
-            notes: string | null;
-            businessId: string;
-            cashRegisterId: string;
-            storeId: string;
-            openedByUserId: string;
-            openedAt: Date;
-            openingCashAmount: import("@prisma/client-runtime-utils").Decimal;
-            closedAt: Date | null;
-            closedByUserId: string | null;
-            expectedCashAmount: import("@prisma/client-runtime-utils").Decimal | null;
-            countedCashAmount: import("@prisma/client-runtime-utils").Decimal | null;
-            differenceAmount: import("@prisma/client-runtime-utils").Decimal | null;
-        };
-        store: {
-            id: string;
-            name: string;
-            code: string | null;
-        };
-        sessions: ({
-            openedByUser: {
-                id: string;
-                email: string;
-                name: string;
-            };
-        } & {
-            id: string;
-            createdAt: Date;
-            updatedAt: Date;
-            status: import("@prisma/client").$Enums.CashSessionStatus;
-            notes: string | null;
-            businessId: string;
-            cashRegisterId: string;
-            storeId: string;
-            openedByUserId: string;
-            openedAt: Date;
-            openingCashAmount: import("@prisma/client-runtime-utils").Decimal;
-            closedAt: Date | null;
-            closedByUserId: string | null;
-            expectedCashAmount: import("@prisma/client-runtime-utils").Decimal | null;
-            countedCashAmount: import("@prisma/client-runtime-utils").Decimal | null;
-            differenceAmount: import("@prisma/client-runtime-utils").Decimal | null;
-        })[];
-        id: string;
-        name: string;
-        createdAt: Date;
-        updatedAt: Date;
-        code: string;
-        status: import("@prisma/client").$Enums.CashRegisterStatus;
-        businessId: string;
-        storeId: string;
-    }[]>;
+    getRegisters(storeId?: string): Promise<any[]>;
     updateRegister(id: string, dto: UpdateCashRegisterDto, req: any): Promise<{
         store: {
             id: string;
-            name: string;
             code: string | null;
+            name: string;
         };
     } & {
         id: string;
+        businessId: string;
+        code: string;
         name: string;
+        status: import("@prisma/client").$Enums.CashRegisterStatus;
         createdAt: Date;
         updatedAt: Date;
-        code: string;
-        status: import("@prisma/client").$Enums.CashRegisterStatus;
-        businessId: string;
         storeId: string;
     }>;
     updateRegisterStatus(id: string, status: CashRegisterStatus, req: any): Promise<{
         store: {
             id: string;
-            name: string;
             code: string | null;
+            name: string;
         };
     } & {
         id: string;
+        businessId: string;
+        code: string;
         name: string;
+        status: import("@prisma/client").$Enums.CashRegisterStatus;
         createdAt: Date;
         updatedAt: Date;
-        code: string;
-        status: import("@prisma/client").$Enums.CashRegisterStatus;
-        businessId: string;
         storeId: string;
     }>;
+}
+export declare class CashTransfersController {
+    private readonly cashService;
+    constructor(cashService: CashService);
+    getAvailableCashiers(storeId?: string): Promise<{
+        id: string;
+        name: string;
+        active: boolean;
+        email: string;
+        role: import("@prisma/client").$Enums.UserRole;
+    }[]>;
+    createTransfer(dto: CreateCashTransferDto, req: any): Promise<any>;
+    getTransfers(query: GetCashTransfersQueryDto, req: any): Promise<{
+        items: any;
+        pagination: {
+            total: any;
+            page: number;
+            limit: number;
+            totalPages: number;
+        };
+    }>;
+    getTransfersHistory(query: GetCashTransfersQueryDto, req: any): Promise<{
+        items: any;
+        pagination: {
+            total: any;
+            page: number;
+            limit: number;
+            totalPages: number;
+        };
+    }>;
+    getTransferById(id: string, req: any): Promise<any>;
+    confirmDelivery(id: string, dto: ConfirmDeliveryCashTransferDto, req: any): Promise<any>;
+    approveTransfer(id: string, dto: ApproveCashTransferDto, req: any): Promise<any>;
+    rejectTransfer(id: string, dto: RejectCashTransferDto, req: any): Promise<any>;
+    cancelTransfer(id: string, dto: CancelCashTransferDto, req: any): Promise<any>;
+    confirmReception(id: string, dto: ConfirmReceptionCashTransferDto, req: any): Promise<any>;
+    resolveIncident(id: string, dto: ResolveTransferIncidentDto, req: any): Promise<any>;
 }

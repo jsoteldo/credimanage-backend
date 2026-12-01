@@ -24,6 +24,7 @@ exports.CashModule = CashModule = __decorate([
             cash_controller_1.StoreCashRegistersController,
             cash_controller_1.CashRegistersDirectController,
             cash_controller_1.ReceiptSalesController,
+            cash_controller_1.CashTransfersController,
         ],
         providers: [cash_service_1.CashService],
         exports: [cash_service_1.CashService],

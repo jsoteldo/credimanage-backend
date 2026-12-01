@@ -675,7 +675,7 @@ describe('ETAPA 3: Módulo de Caja, Turnos, Movimientos y Boleta Simple (Pruebas
           { countedCashAmount: 230 },
           mockUserCajero,
         ),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ConflictException);
     });
   });
 

@@ -5,6 +5,7 @@ import {
   StoreCashRegistersController,
   CashRegistersDirectController,
   ReceiptSalesController,
+  CashTransfersController,
 } from './cash.controller';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AuditModule } from '../audit/audit.module';
@@ -17,6 +18,7 @@ import { SettingsModule } from '../settings/settings.module';
     StoreCashRegistersController,
     CashRegistersDirectController,
     ReceiptSalesController,
+    CashTransfersController,
   ],
   providers: [CashService],
   exports: [CashService],

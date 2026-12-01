@@ -541,7 +541,14 @@ let TransactionsService = class TransactionsService {
                 }
                 else if (data.storeId) {
                     targetCashSession = await tx.cashSession.findFirst({
-                        where: { storeId: data.storeId, status: 'OPEN', openedByUserId: user.id },
+                        where: {
+                            storeId: data.storeId,
+                            status: 'OPEN',
+                            OR: [
+                                { currentResponsibleUserId: user.id },
+                                { currentResponsibleUserId: null, openedByUserId: user.id },
+                            ],
+                        },
                     });
                     if (!targetCashSession) {
                         targetCashSession = await tx.cashSession.findFirst({
@@ -551,12 +558,25 @@ let TransactionsService = class TransactionsService {
                 }
                 else if (user?.id) {
                     targetCashSession = await tx.cashSession.findFirst({
-                        where: { openedByUserId: user.id, status: 'OPEN' },
+                        where: {
+                            status: 'OPEN',
+                            OR: [
+                                { currentResponsibleUserId: user.id },
+                                { currentResponsibleUserId: null, openedByUserId: user.id },
+                            ],
+                        },
                     });
                 }
             }
             if (data.requireCashSession && !targetCashSession) {
                 throw new common_1.BadRequestException('Debes abrir caja antes de registrar este cobro.');
+            }
+            if (targetCashSession && user?.id) {
+                const respId = targetCashSession.currentResponsibleUserId ||
+                    targetCashSession.openedByUserId;
+                if (respId && respId !== user.id) {
+                    throw new common_1.ForbiddenException('La caja seleccionada se encuentra abierta y asignada a otro usuario.');
+                }
             }
             const allocations = [{ targetType: 'dailyDebt', amount: payAmount }];
             (0, balance_sync_service_1.validatePaymentAllocations)(payAmount, 'dailyDebt', allocations);
@@ -685,7 +705,14 @@ let TransactionsService = class TransactionsService {
                 }
                 else if (data.storeId) {
                     targetCashSession = await tx.cashSession.findFirst({
-                        where: { storeId: data.storeId, status: 'OPEN', openedByUserId: user.id },
+                        where: {
+                            storeId: data.storeId,
+                            status: 'OPEN',
+                            OR: [
+                                { currentResponsibleUserId: user.id },
+                                { currentResponsibleUserId: null, openedByUserId: user.id },
+                            ],
+                        },
                     });
                     if (!targetCashSession) {
                         targetCashSession = await tx.cashSession.findFirst({
@@ -695,12 +722,25 @@ let TransactionsService = class TransactionsService {
                 }
                 else if (user?.id) {
                     targetCashSession = await tx.cashSession.findFirst({
-                        where: { openedByUserId: user.id, status: 'OPEN' },
+                        where: {
+                            status: 'OPEN',
+                            OR: [
+                                { currentResponsibleUserId: user.id },
+                                { currentResponsibleUserId: null, openedByUserId: user.id },
+                            ],
+                        },
                     });
                 }
             }
             if (data.requireCashSession && !targetCashSession) {
                 throw new common_1.BadRequestException('Debes abrir caja antes de registrar este cobro.');
+            }
+            if (targetCashSession && user?.id) {
+                const respId = targetCashSession.currentResponsibleUserId ||
+                    targetCashSession.openedByUserId;
+                if (respId && respId !== user.id) {
+                    throw new common_1.ForbiddenException('La caja seleccionada se encuentra abierta y asignada a otro usuario.');
+                }
             }
             const allocations = [];
             let rem = payAmount;

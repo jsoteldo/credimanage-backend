@@ -67,9 +67,16 @@ model User {
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
 
-  openedCashSessions CashSession[]  @relation("OpenedSessions")
-  closedCashSessions CashSession[]  @relation("ClosedSessions")
-  cashMovements      CashMovement[] @relation("CreatedMovements")
+  openedCashSessions             CashSession[]  @relation("OpenedSessions")
+  closedCashSessions             CashSession[]  @relation("ClosedSessions")
+  responsibleCashSessions        CashSession[]  @relation("CurrentResponsibleSessions")
+  cashMovements                  CashMovement[] @relation("CreatedMovements")
+  cashShifts                     CashShift[]    @relation("UserCashShifts")
+  transfersFrom                  CashTransfer[] @relation("TransferFromUser")
+  transfersTo                    CashTransfer[] @relation("TransferToUser")
+  transfersRequested             CashTransfer[] @relation("TransferRequestedByUser")
+  transfersAuthorized            CashTransfer[] @relation("TransferAuthorizedByUser")
+  transfersDeliveryConfirmed     CashTransfer[] @relation("TransferDeliveryConfirmedByUser")
 }
 
 model Client {
@@ -303,6 +310,8 @@ model Location {
   cashRegisters CashRegister[]
   cashSessions  CashSession[]
   cashMovements CashMovement[]
+  cashShifts    CashShift[]
+  cashTransfers CashTransfer[]
 
   @@unique([businessId, name])
   @@unique([businessId, code])
@@ -522,14 +531,17 @@ model Sale {
   annulledBy      String?
   annulReason     String?
 
-  cashSessionId   String?
-  cashSession     CashSession?      @relation(fields: [cashSessionId], references: [id], onDelete: SetNull)
-  receipt         Receipt?
-  cashMovements   CashMovement[]
+  cashSessionId     String?
+  cashSession       CashSession?      @relation(fields: [cashSessionId], references: [id], onDelete: SetNull)
+  cashShiftId       String?
+  cashShift         CashShift?        @relation(fields: [cashShiftId], references: [id], onDelete: SetNull)
+  responsibleUserId String?
+  receipt           Receipt?
+  cashMovements     CashMovement[]
 
-  items           SaleItem[]
-  payments        SalePayment[]
-  creditPurchases CreditPurchase[]
+  items             SaleItem[]
+  payments          SalePayment[]
+  creditPurchases   CreditPurchase[]
 
   @@index([businessId])
   @@index([storeId])
@@ -537,6 +549,8 @@ model Sale {
   @@index([status])
   @@index([createdAt])
   @@index([cashSessionId])
+  @@index([cashShiftId])
+  @@index([responsibleUserId])
 }
 
 model SaleItem {
@@ -584,6 +598,25 @@ enum CashSessionStatus {
   CLOSED
 }
 
+enum CashShiftStatus {
+  ACTIVE
+  TRANSFERRED
+  CLOSED
+}
+
+enum CashTransferModality {
+  NORMAL
+  EXCEPTIONAL
+}
+
+enum CashTransferStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+  CANCELLED
+}
+
 enum CashMovementType {
   OPENING
   SALE
@@ -608,6 +641,8 @@ model CashRegister {
 
   sessions    CashSession[]
   movements   CashMovement[]
+  shifts      CashShift[]
+  transfers   CashTransfer[]
 
   @@unique([storeId, code])
   @@index([businessId])
@@ -616,36 +651,139 @@ model CashRegister {
 }
 
 model CashSession {
-  id                 String            @id @default(uuid())
-  businessId         String            @default("default")
-  cashRegisterId     String
-  cashRegister       CashRegister      @relation(fields: [cashRegisterId], references: [id], onDelete: Restrict)
-  storeId            String
-  store              Location          @relation(fields: [storeId], references: [id], onDelete: Restrict)
-  openedByUserId     String
-  openedByUser       User              @relation("OpenedSessions", fields: [openedByUserId], references: [id], onDelete: Restrict)
-  openedAt           DateTime          @default(now())
-  openingCashAmount  Decimal           @db.Decimal(12, 2)
-  status             CashSessionStatus @default(OPEN)
-  closedAt           DateTime?
-  closedByUserId     String?
-  closedByUser       User?             @relation("ClosedSessions", fields: [closedByUserId], references: [id], onDelete: SetNull)
-  expectedCashAmount Decimal?          @db.Decimal(12, 2)
-  countedCashAmount  Decimal?          @db.Decimal(12, 2)
-  differenceAmount   Decimal?          @db.Decimal(12, 2)
-  notes              String?
-  createdAt          DateTime          @default(now())
-  updatedAt          DateTime          @updatedAt
+  id                       String            @id @default(uuid())
+  businessId               String            @default("default")
+  cashRegisterId           String
+  cashRegister             CashRegister      @relation(fields: [cashRegisterId], references: [id], onDelete: Restrict)
+  storeId                  String
+  store                    Location          @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  openedByUserId           String
+  openedByUser             User              @relation("OpenedSessions", fields: [openedByUserId], references: [id], onDelete: Restrict)
+  currentResponsibleUserId String?
+  currentResponsibleUser   User?             @relation("CurrentResponsibleSessions", fields: [currentResponsibleUserId], references: [id], onDelete: Restrict)
+  activeShiftId            String?
+  openedAt                 DateTime          @default(now())
+  openingCashAmount        Decimal           @db.Decimal(12, 2)
+  status                   CashSessionStatus @default(OPEN)
+  closedAt                 DateTime?
+  closedByUserId           String?
+  closedByUser             User?             @relation("ClosedSessions", fields: [closedByUserId], references: [id], onDelete: SetNull)
+  expectedCashAmount       Decimal?          @db.Decimal(12, 2)
+  countedCashAmount        Decimal?          @db.Decimal(12, 2)
+  differenceAmount         Decimal?          @db.Decimal(12, 2)
+  notes                    String?
+  createdAt                DateTime          @default(now())
+  updatedAt                DateTime          @updatedAt
 
-  movements          CashMovement[]
-  sales              Sale[]
+  movements                CashMovement[]
+  sales                    Sale[]
+  shifts                   CashShift[]
+  transfers                CashTransfer[]
 
   @@index([businessId])
   @@index([cashRegisterId])
   @@index([storeId])
   @@index([openedByUserId])
+  @@index([currentResponsibleUserId])
   @@index([status])
   @@index([openedAt])
+}
+
+model CashShift {
+  id               String          @id @default(uuid())
+  businessId       String          @default("default")
+  cashSessionId    String
+  cashSession      CashSession     @relation(fields: [cashSessionId], references: [id], onDelete: Cascade)
+  cashRegisterId   String
+  cashRegister     CashRegister    @relation(fields: [cashRegisterId], references: [id], onDelete: Restrict)
+  storeId          String
+  store            Location        @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  userId           String
+  user             User            @relation("UserCashShifts", fields: [userId], references: [id], onDelete: Restrict)
+  shiftNumber      Int             @default(1)
+  startedAt        DateTime        @default(now())
+  endedAt          DateTime?
+  receivedBalance  Decimal         @db.Decimal(12, 2)
+  deliveredBalance Decimal?        @db.Decimal(12, 2)
+  expectedBalance  Decimal?        @db.Decimal(12, 2)
+  countedBalance   Decimal?        @db.Decimal(12, 2)
+  differenceAmount Decimal?        @db.Decimal(12, 2)
+  status           CashShiftStatus @default(ACTIVE)
+  notes            String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  sales             Sale[]
+  movements         CashMovement[]
+  outgoingTransfers CashTransfer[] @relation("TransferFromShift")
+  incomingTransfer  CashTransfer?  @relation("TransferToShift")
+
+  @@index([businessId])
+  @@index([cashSessionId])
+  @@index([cashRegisterId])
+  @@index([storeId])
+  @@index([userId])
+  @@index([status])
+  @@index([startedAt])
+}
+
+model CashTransfer {
+  id                        String               @id @default(uuid())
+  businessId                String               @default("default")
+  transferNumber            String               @unique
+  cashSessionId             String
+  cashSession               CashSession          @relation(fields: [cashSessionId], references: [id], onDelete: Cascade)
+  cashRegisterId            String
+  cashRegister              CashRegister         @relation(fields: [cashRegisterId], references: [id], onDelete: Restrict)
+  storeId                   String
+  store                     Location             @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  fromShiftId               String?
+  fromShift                 CashShift?           @relation("TransferFromShift", fields: [fromShiftId], references: [id], onDelete: SetNull)
+  toShiftId                 String?              @unique
+  toShift                   CashShift?           @relation("TransferToShift", fields: [toShiftId], references: [id], onDelete: SetNull)
+  fromUserId                String
+  fromUser                  User                 @relation("TransferFromUser", fields: [fromUserId], references: [id], onDelete: Restrict)
+  requestedByUserId         String
+  requestedByUser           User                 @relation("TransferRequestedByUser", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  toUserId                  String
+  toUser                    User                 @relation("TransferToUser", fields: [toUserId], references: [id], onDelete: Restrict)
+  authorizedByUserId        String?
+  authorizedByUser          User?                @relation("TransferAuthorizedByUser", fields: [authorizedByUserId], references: [id], onDelete: SetNull)
+  deliveryConfirmedByUserId String?
+  deliveryConfirmedByUser   User?                @relation("TransferDeliveryConfirmedByUser", fields: [deliveryConfirmedByUserId], references: [id], onDelete: SetNull)
+  modality                  CashTransferModality
+  reason                    String
+  observations              String?
+  status                    CashTransferStatus   @default(PENDING)
+  requestedAt               DateTime             @default(now())
+  deliveryConfirmedAt       DateTime?
+  authorizedAt              DateTime?
+  completedAt               DateTime?
+  cancelledAt               DateTime?
+  rejectionReason           String?
+  expectedCashAmount        Decimal?             @db.Decimal(12, 2)
+  countedCashAmount         Decimal?             @db.Decimal(12, 2)
+  differenceAmount          Decimal?             @db.Decimal(12, 2)
+  differenceNotes           String?
+  arqueoPerformed           Boolean              @default(false)
+  noArqueoJustification     String?
+  pendingIncident           Boolean              @default(false)
+  incidentResolved          Boolean              @default(false)
+  incidentResolutionNotes   String?
+  createdAt                 DateTime             @default(now())
+  updatedAt                 DateTime             @updatedAt
+
+  @@index([businessId])
+  @@index([cashSessionId])
+  @@index([cashRegisterId])
+  @@index([storeId])
+  @@index([fromUserId])
+  @@index([toUserId])
+  @@index([requestedByUserId])
+  @@index([authorizedByUserId])
+  @@index([status])
+  @@index([modality])
+  @@index([requestedAt])
 }
 
 model CashMovement {
@@ -653,6 +791,8 @@ model CashMovement {
   businessId       String            @default("default")
   cashSessionId    String
   cashSession      CashSession       @relation(fields: [cashSessionId], references: [id], onDelete: Cascade)
+  cashShiftId      String?
+  cashShift        CashShift?        @relation(fields: [cashShiftId], references: [id], onDelete: SetNull)
   storeId          String
   store            Location          @relation(fields: [storeId], references: [id], onDelete: Restrict)
   cashRegisterId   String
@@ -671,6 +811,7 @@ model CashMovement {
   createdAt        DateTime          @default(now())
 
   @@index([cashSessionId])
+  @@index([cashShiftId])
   @@index([storeId])
   @@index([cashRegisterId])
   @@index([saleId])

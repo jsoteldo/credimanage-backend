@@ -118,6 +118,12 @@ describe('TransactionsService - Créditos con Intereses', () => {
     audit = module.get<AuditService>(AuditService);
 
     jest.clearAllMocks();
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-11-02T12:00:00Z'));
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
   });
 
   describe('Cálculos e Interés Simple', () => {

@@ -44,6 +44,12 @@ export const SYSTEM_PERMISSIONS = [
     module: 'cash',
     description: 'Permite crear, editar, activar y desactivar cajas registradoras.',
   },
+  {
+    code: 'cash.approve_transfers',
+    name: 'Aprobar transferencias de caja',
+    module: 'cash',
+    description: 'Permite revisar, autorizar o rechazar solicitudes de transferencia y relevo de caja (CAJA_APROBAR_TRANSFERENCIAS).',
+  },
   // Ventas (Sales)
   {
     code: 'sales.view',
@@ -216,6 +222,8 @@ export class RolesService implements OnModuleInit {
               'cash.open',
               'cash.close',
               'cash.view',
+              'cash.cash_in',
+              'cash.cash_out',
               'sales.view',
               'sales.create',
               'inventory.view',

@@ -12,7 +12,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CashRegistersDirectController = exports.StoreCashRegistersController = exports.ReceiptSalesController = exports.CashController = void 0;
+exports.CashTransfersController = exports.CashRegistersDirectController = exports.StoreCashRegistersController = exports.ReceiptSalesController = exports.CashController = void 0;
 const common_1 = require("@nestjs/common");
 const client_1 = require("@prisma/client");
 const cash_service_1 = require("./cash.service");
@@ -314,4 +314,142 @@ exports.CashRegistersDirectController = CashRegistersDirectController = __decora
     (0, common_1.Controller)(['crediApi/cash-registers', 'api/cash-registers']),
     __metadata("design:paramtypes", [cash_service_1.CashService])
 ], CashRegistersDirectController);
+let CashTransfersController = class CashTransfersController {
+    cashService;
+    constructor(cashService) {
+        this.cashService = cashService;
+    }
+    async getAvailableCashiers(storeId) {
+        return this.cashService.getAvailableCashiers(storeId);
+    }
+    async createTransfer(dto, req) {
+        return this.cashService.createCashTransfer(dto, req.user);
+    }
+    async getTransfers(query, req) {
+        return this.cashService.getCashTransfers(query, req.user);
+    }
+    async getTransfersHistory(query, req) {
+        return this.cashService.getCashTransfersHistory(query, req.user);
+    }
+    async getTransferById(id, req) {
+        return this.cashService.getCashTransferById(id, req.user);
+    }
+    async confirmDelivery(id, dto, req) {
+        return this.cashService.confirmDelivery(id, dto, req.user);
+    }
+    async approveTransfer(id, dto, req) {
+        return this.cashService.approveCashTransfer(id, dto, req.user);
+    }
+    async rejectTransfer(id, dto, req) {
+        return this.cashService.rejectCashTransfer(id, dto, req.user);
+    }
+    async cancelTransfer(id, dto, req) {
+        return this.cashService.cancelCashTransfer(id, dto, req.user);
+    }
+    async confirmReception(id, dto, req) {
+        return this.cashService.confirmReception(id, dto, req.user);
+    }
+    async resolveIncident(id, dto, req) {
+        return this.cashService.resolveTransferIncident(id, dto, req.user);
+    }
+};
+exports.CashTransfersController = CashTransfersController;
+__decorate([
+    (0, common_1.Get)('cashiers'),
+    __param(0, (0, common_1.Query)('storeId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], CashTransfersController.prototype, "getAvailableCashiers", null);
+__decorate([
+    (0, common_1.Post)(),
+    __param(0, (0, common_1.Body)()),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [cash_dto_1.CreateCashTransferDto, Object]),
+    __metadata("design:returntype", Promise)
+], CashTransfersController.prototype, "createTransfer", null);
+__decorate([
+    (0, common_1.Get)(),
+    __param(0, (0, common_1.Query)()),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [cash_dto_1.GetCashTransfersQueryDto, Object]),
+    __metadata("design:returntype", Promise)
+], CashTransfersController.prototype, "getTransfers", null);
+__decorate([
+    (0, common_1.Get)('history'),
+    __param(0, (0, common_1.Query)()),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [cash_dto_1.GetCashTransfersQueryDto, Object]),
+    __metadata("design:returntype", Promise)
+], CashTransfersController.prototype, "getTransfersHistory", null);
+__decorate([
+    (0, common_1.Get)(':id'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object]),
+    __metadata("design:returntype", Promise)
+], CashTransfersController.prototype, "getTransferById", null);
+__decorate([
+    (0, common_1.Post)(':id/confirm-delivery'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, cash_dto_1.ConfirmDeliveryCashTransferDto, Object]),
+    __metadata("design:returntype", Promise)
+], CashTransfersController.prototype, "confirmDelivery", null);
+__decorate([
+    (0, common_1.Post)(':id/approve'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, cash_dto_1.ApproveCashTransferDto, Object]),
+    __metadata("design:returntype", Promise)
+], CashTransfersController.prototype, "approveTransfer", null);
+__decorate([
+    (0, common_1.Post)(':id/reject'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, cash_dto_1.RejectCashTransferDto, Object]),
+    __metadata("design:returntype", Promise)
+], CashTransfersController.prototype, "rejectTransfer", null);
+__decorate([
+    (0, common_1.Post)(':id/cancel'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, cash_dto_1.CancelCashTransferDto, Object]),
+    __metadata("design:returntype", Promise)
+], CashTransfersController.prototype, "cancelTransfer", null);
+__decorate([
+    (0, common_1.Post)(':id/confirm-reception'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, cash_dto_1.ConfirmReceptionCashTransferDto, Object]),
+    __metadata("design:returntype", Promise)
+], CashTransfersController.prototype, "confirmReception", null);
+__decorate([
+    (0, common_1.Patch)(':id/resolve-incident'),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, cash_dto_1.ResolveTransferIncidentDto, Object]),
+    __metadata("design:returntype", Promise)
+], CashTransfersController.prototype, "resolveIncident", null);
+exports.CashTransfersController = CashTransfersController = __decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard, permissions_guard_1.PermissionsGuard),
+    (0, common_1.Controller)(['crediApi/cash-transfers', 'api/cash-transfers']),
+    __metadata("design:paramtypes", [cash_service_1.CashService])
+], CashTransfersController);
 //# sourceMappingURL=cash.controller.js.map

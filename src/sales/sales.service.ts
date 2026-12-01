@@ -2,6 +2,7 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -104,14 +105,20 @@ export class SalesService {
     } else {
       // Find open session for this user in store, or any open session in store
       if (user?.id) {
-        activeCashSession = await this.prisma.cashSession.findFirst({
+        const candidate = await this.prisma.cashSession.findFirst({
           where: {
             storeId: dto.storeId,
             businessId,
             status: CashSessionStatus.OPEN,
-            openedByUserId: user.id,
+            OR: [
+              { currentResponsibleUserId: user.id },
+              { currentResponsibleUserId: null, openedByUserId: user.id },
+            ],
           },
         });
+        if (candidate) {
+          activeCashSession = candidate;
+        }
       }
 
       if (!activeCashSession) {
@@ -128,6 +135,16 @@ export class SalesService {
     if (!activeCashSession) {
       throw new BadRequestException(
         'No existe una caja abierta. Debes abrir un turno antes de registrar ventas.',
+      );
+    }
+
+    // RN04, RN26, RN27 (Sección 17): Verificar que el turno activo pertenezca al usuario autenticado
+    const activeResponsibleId =
+      (activeCashSession as any).currentResponsibleUserId ||
+      (activeCashSession as any).openedByUserId;
+    if (activeResponsibleId && user?.id && activeResponsibleId !== user.id) {
+      throw new ForbiddenException(
+        'La caja seleccionada se encuentra abierta y asignada a otro usuario. Para continuar operando, debes solicitar una transferencia de caja.',
       );
     }
 
@@ -380,16 +397,51 @@ export class SalesService {
 
     // 9. ATOMIC PRISMA TRANSACTION (All or nothing)
     const result = await this.prisma.$transaction(async (tx) => {
+      // RN26: Verificar el turno activo al momento de confirmarse la venta
+      if (
+        ((activeCashSession as any).currentResponsibleUserId ||
+          (activeCashSession as any).openedByUserId) &&
+        tx.cashSession?.findUnique
+      ) {
+        const freshSession: any = await tx.cashSession.findUnique({
+          where: { id: activeCashSession.id },
+        });
+        if (freshSession) {
+          if (freshSession.status !== CashSessionStatus.OPEN) {
+            throw new BadRequestException(
+              'La sesión de caja se cerró antes de confirmar la venta (RN26).',
+            );
+          }
+          const freshResponsibleId =
+            freshSession.currentResponsibleUserId || freshSession.openedByUserId;
+          if (freshResponsibleId && user?.id && freshResponsibleId !== user.id) {
+            throw new ForbiddenException(
+              'El turno activo de la caja ya no te pertenece. La venta no puede confirmarse (RN26).',
+            );
+          }
+        }
+      }
+
+      const activeShiftId = (activeCashSession as any).activeShiftId || undefined;
+      const hasResponsibleTracking = Boolean(
+        (activeCashSession as any).currentResponsibleUserId ||
+          (activeCashSession as any).activeShiftId,
+      );
+
       // A. Generate Sale number
       const saleNumber = await this.generateSaleNumber(tx);
 
-      // B. Create Sale
+      // B. Create Sale (RN11: conservar usuario y turno responsables)
       const sale = await tx.sale.create({
         data: {
           businessId,
           saleNumber,
           storeId: dto.storeId,
           cashSessionId: activeCashSession.id,
+          ...(activeShiftId ? { cashShiftId: activeShiftId } : {}),
+          ...(hasResponsibleTracking && user?.id
+            ? { responsibleUserId: user.id }
+            : {}),
           clientId: dto.clientId || null,
           status: SaleStatus.COMPLETED,
           subtotal: new Prisma.Decimal(subtotal),
@@ -401,7 +453,7 @@ export class SalesService {
           notes: dto.notes?.trim() || null,
           createdBy: userName,
           completedAt: new Date(),
-        },
+        } as any,
       });
 
       // C. Create SaleItems (historical snapshots)
@@ -432,7 +484,7 @@ export class SalesService {
           },
         });
 
-        // Financial CashMovement for all non-credit payment methods (Req 11, 13, 14)
+        // Financial CashMovement for all non-credit payment methods (Req 11, 13, 14 & RN12)
         if (pay.method !== SalePaymentMethod.CREDIT) {
           const cardRowSurcharge =
             pay.method === SalePaymentMethod.CARD
@@ -444,6 +496,7 @@ export class SalesService {
             data: {
               businessId,
               cashSessionId: activeCashSession.id,
+              ...(activeShiftId ? { cashShiftId: activeShiftId } : {}),
               storeId: dto.storeId,
               cashRegisterId: activeCashSession.cashRegisterId,
               saleId: sale.id,
@@ -457,7 +510,7 @@ export class SalesService {
                   ? `Venta POS ${saleNumber} (CARD) (+S/ ${cardRowSurcharge.toFixed(2)} recargo 5%)`
                   : `Venta POS ${saleNumber} (${pay.method})`,
               createdByUserId: user.id || 'system',
-            },
+            } as any,
           });
         }
       }
@@ -896,7 +949,10 @@ export class SalesService {
               storeId: sale.storeId,
               businessId: sale.businessId,
               status: CashSessionStatus.OPEN,
-              openedByUserId: user.id,
+              OR: [
+                { currentResponsibleUserId: user.id },
+                { currentResponsibleUserId: null, openedByUserId: user.id },
+              ],
             },
           });
         }
@@ -1159,7 +1215,10 @@ export class SalesService {
             storeId: dto.storeId,
             businessId,
             status: CashSessionStatus.OPEN,
-            openedByUserId: user.id,
+            OR: [
+              { currentResponsibleUserId: user.id },
+              { currentResponsibleUserId: null, openedByUserId: user.id },
+            ],
           },
         });
       }
